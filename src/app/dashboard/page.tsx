@@ -104,7 +104,7 @@ export default function DashboardPage() {
         <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide -mx-4 px-4 mb-2 justify-between">
           {[
             { icon: '🌍', label: 'e-SIM Chamadas', link: '/em-breve' },
-            { icon: '📱', label: 'N. Permanentes', link: '/permanentes' },
+            { icon: '📱', label: 'Números Permanentes', link: '/permanentes' },
             { icon: '🪙', label: 'Recompensas', link: '/recompensas' }, // 🆕 Link real
             { icon: '💎', label: 'Bónus VIP', link: '/saldo' },
             { icon: '🤝', label: 'Convide Amigos', link: '/convide-amigos' }, // 🆕 Link real
