@@ -104,6 +104,7 @@ export default function DashboardPage() {
         <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide -mx-4 px-4 mb-2 justify-between">
           {[
             { icon: '🌍', label: 'e-SIM Chamadas', link: '/em-breve' },
+            { icon: '📱', label: 'N. Permanentes', link: '/permanentes' },
             { icon: '🪙', label: 'Recompensas', link: '/recompensas' }, // 🆕 Link real
             { icon: '💎', label: 'Bónus VIP', link: '/saldo' },
             { icon: '🤝', label: 'Convide Amigos', link: '/convide-amigos' }, // 🆕 Link real
@@ -128,6 +129,11 @@ export default function DashboardPage() {
           <Link href="/pedidos" className="bg-slate-800 p-2.5 rounded-xl shadow-sm border border-slate-700 flex flex-col items-center justify-center text-center hover:border-blue-500 transition-all">
             <span className="text-xl mb-1">📋</span>
             <span className="font-bold text-white text-[11px] leading-tight">Meus Pedidos</span>
+          </Link>
+           {/* 🆕 NOVO BOTÃO: NÚMEROS PERMANENTES */}
+          <Link href="/permanentes" className="bg-slate-800 p-2.5 rounded-xl shadow-sm border border-slate-700 flex flex-col items-center justify-center text-center hover:border-cyan-500 transition-all">
+            <span className="text-xl mb-1">📱</span>
+            <span className="font-bold text-white text-[11px] leading-tight">N. Permanentes</span>
           </Link>
           <Link href="/historico" className="bg-slate-800 p-2.5 rounded-xl shadow-sm border border-slate-700 flex flex-col items-center justify-center text-center hover:border-blue-500 transition-all">
             <span className="text-xl mb-1">🧾</span>
