@@ -133,7 +133,7 @@ export default function DashboardPage() {
            {/* 🆕 NOVO BOTÃO: NÚMEROS PERMANENTES */}
           <Link href="/permanentes" className="bg-slate-800 p-2.5 rounded-xl shadow-sm border border-slate-700 flex flex-col items-center justify-center text-center hover:border-cyan-500 transition-all">
             <span className="text-xl mb-1">📱</span>
-            <span className="font-bold text-white text-[11px] leading-tight">N. Permanentes</span>
+            <span className="font-bold text-white text-[11px] leading-tight">Números Permanentes</span>
           </Link>
           <Link href="/historico" className="bg-slate-800 p-2.5 rounded-xl shadow-sm border border-slate-700 flex flex-col items-center justify-center text-center hover:border-blue-500 transition-all">
             <span className="text-xl mb-1">🧾</span>
