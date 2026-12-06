@@ -57,21 +57,19 @@ export default function LandingPage() {
     };
   }, [router]);
 
-  // ===== SPLASH SCREEN (Azul Escuro Limpo) =====
+  // ===== SPLASH SCREEN =====
   if (phase === 'logo' || phase === 'icon' || phase === 'fading') {
     return (
       <div className={`min-h-screen flex flex-col items-center justify-center p-6 relative overflow-hidden bg-[#0f172a] ${phase === 'fading' ? 'fade-out' : ''}`}>
         
         {phase === 'logo' && (
           <div className="flex flex-col items-center">
-            {/* 🆕 Novo Logotipo AfriVuna */}
-            <img src="/Logoeco.png" alt="AfriVuna" className="w-72 h-auto logo-fade-in object-contain" />
+            <img src="/logo.png" alt="Konnex Numbers" className="w-72 h-auto logo-fade-in object-contain" />
           </div>
         )}
 
         {(phase === 'icon' || phase === 'fading') && (
           <div className="flex flex-col items-center">
-            {/* Mantém o ícone que já tinhas */}
             <img src="/incon.png" alt="Konnex Numbers" className="w-32 h-32 logo-fade-in object-contain" />
             
             <h1 className="text-3xl font-black tracking-tight mt-6 logo-fade-in flex items-center gap-2">
@@ -86,7 +84,7 @@ export default function LandingPage() {
         )}
 
         {/* Barra de Progresso e Texto de Status */}
-        <div className="absolute bottom-16 w-4/5 max-w-md">
+        <div className="absolute bottom-28 w-4/5 max-w-md z-10">
           <div className="w-full h-1.5 bg-slate-800 rounded-full overflow-hidden mb-3">
             <div 
               className="h-full rounded-full transition-all duration-100 ease-linear shadow-[0_0_10px_rgba(34,211,238,0.8)]" 
@@ -95,14 +93,28 @@ export default function LandingPage() {
           </div>
           <p className="text-slate-400 text-sm text-center font-medium">{statusText}</p>
         </div>
+
+        {/* SELO QUADRADO DA AFRIVUNA NO SPLASH */}
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 bg-white rounded-2xl p-3 shadow-[0_10px_30px_rgba(0,0,0,0.5)] z-20 flex items-center justify-center w-36 h-20 md:w-44 md:h-24">
+          <img 
+            src="/Logoeco.png" 
+            alt="Afrivuna" 
+            className="w-full h-full object-contain" 
+          />
+        </div>
+
       </div>
     );
   }
 
+  // ===== LOADING MELHORADO =====
   if (loading) {
     return (
-      <div className="min-h-screen bg-slate-950 flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-4 border-t-blue-500 animate-spin"></div>
+      <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center">
+        <img src="/incon.png" alt="Konnex Numbers" className="w-24 h-24 object-contain mb-4 animate-pulse" />
+        <p className="text-cyan-400 font-medium animate-pulse">
+          A carregar...
+        </p>
       </div>
     );
   }
@@ -114,8 +126,7 @@ export default function LandingPage() {
       {/* Menu Superior */}
       <nav className="bg-slate-900/80 backdrop-blur-md border-b border-slate-800 fixed w-full top-0 z-50">
         <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          {/* 🆕 Novo Logotipo AfriVuna no topo */}
-          <img src="/Logoeco.png" alt="AfriVuna" className="h-10 object-contain" />
+          <img src="/logo.png" alt="Konnex Numbers" className="h-10 object-contain" />
           <div className="flex gap-3">
             <Link href="/login" className="text-slate-300 hover:text-white font-medium py-2 px-4 transition-colors">
               Entrar
@@ -168,12 +179,23 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Rodapé */}
+      {/* ===== RODAPÉ (ORGANIZAÇÃO FOTO 1, VISIBILIDADE FOTO 2) ===== */}
       <footer className="bg-black text-slate-500 py-12 text-center border-t border-slate-900">
-        <div className="max-w-4xl mx-auto px-6">
-          {/* 🆕 Novo Logotipo AfriVuna no rodapé */}
-          <img src="/Logoeco.png" alt="AfriVuna" className="h-12 mx-auto mb-4 opacity-50 object-contain" />
-          <p className="mb-6">© 2026 AfriVuna. Todos os direitos reservados.</p>
+        <div className="max-w-4xl mx-auto px-6 flex flex-col items-center">
+          
+          {/* Cartão branco com o logotipo da AfriVuna */}
+          <div className="bg-white rounded-2xl p-3 shadow-lg mb-5 flex items-center justify-center w-40 h-20">
+            <img 
+              src="/Logoeco.png" 
+              alt="AfriVuna" 
+              className="w-full h-full object-contain" 
+            />
+          </div>
+          
+          {/* Texto de direitos reservados simplificado (como na Foto 1) */}
+          <p className="mb-6 text-sm">© 2026 AfriVuna. Todos os direitos reservados.</p>
+          
+          {/* Links */}
           <div className="flex justify-center gap-6 text-sm">
             <Link href="#" className="hover:text-blue-400 transition-colors">Termos de Uso</Link>
             <Link href="#" className="hover:text-blue-400 transition-colors">Privacidade</Link>

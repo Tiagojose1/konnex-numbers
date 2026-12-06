@@ -156,18 +156,18 @@ export default function PermanentesPage() {
   };
 
   // ==========================================
-  // ETAPA 1: NOVIDADE (FOTO 2)
+  // ETAPA 1: NOVIDADE (HERO BACKGROUND)
   // ==========================================
   if (etapa === 1) {
     return (
-      <div className="min-h-screen bg-[#0f172a] p-4 md:p-8 font-sans text-white flex flex-col items-center justify-center">
-        <div className="max-w-md w-full bg-[#1e293b] rounded-3xl p-6 md:p-8 border border-slate-700 shadow-2xl">
-          
-          {/* 🆕 IMAGEM DA NUVEM (Altura automática para não cortar topo/base) */}
-          <div className="w-full rounded-2xl overflow-hidden mb-6 border border-slate-700/50">
-            <img src="/numero-permanente.jpeg" alt="Números Permanentes" className="w-full h-auto block" />
-          </div>
+      <div className="min-h-screen bg-[#0f172a] font-sans text-white flex flex-col items-center">
+        
+        <div className="w-full h-72 md:h-96 relative">
+          <img src="/numero-permanente.jpeg" alt="Números Permanentes" className="w-full h-full object-cover object-top" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0f172a]/20 via-[#0f172a]/80 to-[#0f172a]"></div>
+        </div>
 
+        <div className="max-w-md w-full bg-[#1e293b] rounded-3xl p-6 md:p-8 border border-slate-700 shadow-2xl -mt-32 relative z-10 mx-4 mb-8">
           <div className="flex items-center gap-2 mb-6">
             <span className="bg-[#1e40af] text-white text-[10px] font-bold px-3 py-1 rounded-full uppercase tracking-wider flex items-center gap-1">
               ⭐ NOVIDADE
@@ -193,10 +193,7 @@ export default function PermanentesPage() {
             </div>
           </div>
 
-          <button 
-            onClick={() => setEtapa(2)}
-            className="w-full bg-[#1e40af] hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition-all text-sm flex justify-center items-center gap-2 group"
-          >
+          <button onClick={() => setEtapa(2)} className="w-full bg-[#1e40af] hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition-all text-sm flex justify-center items-center gap-2 group">
             Avançar <span className="group-hover:translate-x-1 transition-transform">→</span>
           </button>
           
@@ -209,79 +206,82 @@ export default function PermanentesPage() {
   }
 
   // ==========================================
-  // ETAPA 2: LINHA PERMANENTE (FOTO 1)
+  // ETAPA 2: LINHA PERMANENTE (HERO BACKGROUND)
   // ==========================================
   if (etapa === 2) {
     return (
-      <div className="min-h-screen bg-[#0f172a] p-4 md:p-8 font-sans text-white flex flex-col items-center justify-center">
-        <div className="max-w-2xl w-full bg-[#1e293b] rounded-3xl p-6 md:p-8 border border-slate-700 shadow-2xl">
-          
-          <header className="flex items-center gap-4 mb-6">
-            <button onClick={() => setEtapa(1)} className="text-slate-400 hover:text-white text-2xl">←</button>
-            <h1 className="text-xl font-bold">Números Virtuais Permanentes</h1>
+      <div className="min-h-screen bg-[#0f172a] font-sans text-white flex flex-col items-center">
+        
+        <div className="w-full h-64 md:h-80 relative">
+          <img src="/numero-permanente.jpeg" alt="Números Permanentes" className="w-full h-full object-cover object-top" />
+          <div className="absolute inset-0 bg-gradient-to-b from-[#0f172a]/20 via-[#0f172a]/80 to-[#0f172a]"></div>
+        </div>
+
+        <div className="max-w-2xl w-full -mt-24 relative z-10 px-4 mb-8">
+          <header className="flex items-center gap-4 mb-4">
+            <button onClick={() => setEtapa(1)} className="text-slate-200 hover:text-white text-2xl bg-black/30 p-1.5 rounded-full backdrop-blur-sm transition-colors">←</button>
+            <h1 className="text-xl font-bold text-white drop-shadow-md">Números Virtuais Permanentes</h1>
           </header>
 
-          {/* 🆕 IMAGEM ADICIONADA NA ETAPA 2 (Altura automática para não cortar) */}
-          <div className="w-full max-w-md mx-auto rounded-2xl overflow-hidden mb-6 border border-slate-700/50">
-            <img src="/numero-permanente.jpeg" alt="Números Permanentes" className="w-full h-auto block" />
-          </div>
-
-          <div className="flex items-center gap-2 mb-2">
-            <span className="bg-yellow-500 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-full">⭐ LINHA PERMANENTE COMERCIAL DA K. NUMBERS</span>
-          </div>
-          <h2 className="text-2xl font-bold mb-2">Tenha um número para uso contínuo.</h2>
-          <p className="text-sm text-slate-300 mb-6">Ideal para empresas e empreendedores que precisam de várias contas ativas. O número é seu durante todo o período contratado e recebe quantos SMS forem necessários.</p>
-          
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-            <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
-              <span className="bg-[#1e40af] text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mb-2">1</span>
-              <h4 className="font-bold text-sm mb-1">Escolha o País e DDD</h4>
-              <p className="text-xs text-slate-400">Você receberá um número real no DDD escolhido.</p>
+          <div className="bg-[#1e293b] rounded-3xl p-6 md:p-8 border border-slate-700 shadow-2xl">
+            <div className="flex items-center gap-2 mb-2">
+              <span className="bg-yellow-500 text-slate-900 text-[10px] font-bold px-2 py-0.5 rounded-full">⭐ LINHA PERMANENTE COMERCIAL DA K. NUMBERS</span>
             </div>
-            <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
-              <span className="bg-[#1e40af] text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mb-2">2</span>
-              <h4 className="font-bold text-sm mb-1">Ative o Aplicativo</h4>
-              <p className="text-xs text-slate-400">Cadastre o número no WhatsApp e receba o código por SMS.</p>
+            <h2 className="text-2xl font-bold mb-2">Tenha um número para uso contínuo.</h2>
+            <p className="text-sm text-slate-300 mb-6">Ideal para empresas e empreendedores que precisam de várias contas ativas. O número é seu durante todo o período contratado e recebe quantos SMS forem necessários.</p>
+            
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+              <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                <span className="bg-[#1e40af] text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mb-2">1</span>
+                <h4 className="font-bold text-sm mb-1">Escolha o País e DDD</h4>
+                <p className="text-xs text-slate-400">Você receberá um número real no DDD escolhido.</p>
+              </div>
+              <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                <span className="bg-[#1e40af] text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mb-2">2</span>
+                <h4 className="font-bold text-sm mb-1">Ative o Aplicativo</h4>
+                <p className="text-xs text-slate-400">Cadastre o número no WhatsApp e receba o código por SMS.</p>
+              </div>
+              <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
+                <span className="bg-[#1e40af] text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mb-2">3</span>
+                <h4 className="font-bold text-sm mb-1">Pegue o Código</h4>
+                <p className="text-xs text-slate-400">O código chega no painel em tempo real para concluir.</p>
+              </div>
             </div>
-            <div className="bg-slate-800 p-4 rounded-xl border border-slate-700">
-              <span className="bg-[#1e40af] text-white w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold mb-2">3</span>
-              <h4 className="font-bold text-sm mb-1">Pegue o Código</h4>
-              <p className="text-xs text-slate-400">O código chega no painel em tempo real para concluir.</p>
+
+            <div className="bg-orange-500/10 border border-orange-500/30 p-4 rounded-lg flex items-start gap-2 mb-8">
+              <span className="text-orange-400">⚠️</span>
+              <p className="text-xs text-orange-300"><strong>Aviso importante:</strong> Esta linha destina-se exclusivamente ao recebimento de SMS de confirmação e ativação. Não realiza nem recebe chamadas telefónicas, e não serve para aceder à internet móvel ou dados.</p>
             </div>
-          </div>
 
-          <div className="bg-orange-500/10 border border-orange-500/30 p-4 rounded-lg flex items-start gap-2 mb-8">
-            <span className="text-orange-400">⚠️</span>
-            <p className="text-xs text-orange-300"><strong>Aviso importante:</strong> Esta linha destina-se exclusivamente ao recebimento de SMS de confirmação e ativação. Não realiza nem recebe chamadas telefónicas, e não serve para aceder à internet móvel ou dados.</p>
+            <button onClick={() => setEtapa(3)} className="w-full bg-[#1e40af] hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition-all text-sm flex justify-center items-center gap-2 group">
+              Acessar Números Permanentes <span className="group-hover:translate-x-1 transition-transform">→</span>
+            </button>
+            
+            <button onClick={() => setEtapa(1)} className="w-full text-center text-xs text-slate-500 hover:text-white mt-6">
+              Voltar
+            </button>
           </div>
-
-          <button 
-            onClick={() => setEtapa(3)}
-            className="w-full bg-[#1e40af] hover:bg-blue-700 text-white font-bold py-4 rounded-xl shadow-lg transition-all text-sm flex justify-center items-center gap-2 group"
-          >
-            Acessar Números Permanentes <span className="group-hover:translate-x-1 transition-transform">→</span>
-          </button>
-          
-          <button onClick={() => setEtapa(1)} className="w-full text-center text-xs text-slate-500 hover:text-white mt-6">
-            Voltar
-          </button>
         </div>
       </div>
     );
   }
 
   // ==========================================
-  // ETAPA 3: APLICAÇÃO PRINCIPAL (ABAS)
+  // ETAPA 3: APLICAÇÃO PRINCIPAL (HERO BACKGROUND)
   // ==========================================
   return (
-    <div className="min-h-screen bg-[#0f172a] p-4 md:p-8 font-sans text-white pb-24">
-      <div className="max-w-5xl mx-auto">
+    <div className="min-h-screen bg-[#0f172a] font-sans text-white pb-24">
+      
+      {/* 🖼️ HERO SECTION (Fundo no Topo) */}
+      <div className="w-full h-48 md:h-64 relative">
+        <img src="/numero-permanente.jpeg" alt="Números Permanentes" className="w-full h-full object-cover object-top" />
+        <div className="absolute inset-0 bg-gradient-to-b from-[#0f172a]/20 via-[#0f172a]/80 to-[#0f172a]"></div>
         
-        {/* CABEÇALHO DA APP */}
-        <header className="flex items-center justify-between mb-6 mt-4 md:mt-0">
-          <div className="flex items-center gap-4">
-            <button onClick={() => setEtapa(2)} className="text-slate-400 hover:text-white text-2xl">←</button>
-            <h1 className="text-xl font-bold">Números Virtuais Permanentes</h1>
+        {/* CABEÇALHO DA APP (Sobreposto à imagem) */}
+        <header className="absolute top-0 left-0 right-0 p-4 md:p-6 flex items-center justify-between z-20">
+          <div className="flex items-center gap-3">
+            <button onClick={() => setEtapa(2)} className="text-slate-200 hover:text-white text-2xl bg-black/30 p-1.5 rounded-full backdrop-blur-sm transition-colors">←</button>
+            <h1 className="text-lg font-bold text-white drop-shadow-md">Números Virtuais Permanentes</h1>
           </div>
           {abaAtiva === 'meus-numeros' && (
             <button onClick={() => setAbaAtiva('comprar')} className="bg-[#1e40af] text-white font-bold py-2 px-4 rounded-lg text-sm hover:bg-blue-700 transition-colors shadow-lg">
@@ -289,12 +289,11 @@ export default function PermanentesPage() {
             </button>
           )}
         </header>
+      </div>
 
-        {/* 🆕 IMAGEM ADICIONADA NA ETAPA 3 (Altura automática para não cortar) */}
-        <div className="w-full max-w-md mx-auto rounded-2xl overflow-hidden mb-6 border border-slate-700/50">
-          <img src="/numero-permanente.jpeg" alt="Números Permanentes" className="w-full h-auto block" />
-        </div>
-
+      {/* CONTEÚDO PRINCIPAL (Puxado para cima) */}
+      <div className="max-w-5xl mx-auto px-4 -mt-16 relative z-10">
+        
         {/* =========================================
             ABA: COMPRAR NÚMERO
             ========================================= */}
@@ -618,7 +617,7 @@ export default function PermanentesPage() {
         </div>
       )}
 
-      {/* 🆕 MENU INFERIOR FIXO (FLUTUANTE) */}
+      {/* MENU INFERIOR FIXO (FLUTUANTE) */}
       {etapa === 3 && (
         <div className="fixed bottom-0 left-0 right-0 bg-[#0f172a] border-t border-slate-800 flex justify-around items-end py-2 px-2 shadow-2xl z-[90]">
           
@@ -630,7 +629,6 @@ export default function PermanentesPage() {
             <span className="text-[10px] font-bold">Meus Números</span>
           </button>
 
-          {/* 🆕 BOTÃO CENTRAL AZUL FLUTUANTE (COMPRAR) */}
           <button 
             onClick={() => setAbaAtiva('comprar')} 
             className={`flex flex-col items-center justify-center w-14 h-14 bg-blue-600 text-white rounded-full -translate-y-4 shadow-[0_4px_20px_rgba(37,99,235,0.4)] border-4 border-[#0f172a] transition-transform ${abaAtiva === 'comprar' ? 'scale-110 bg-blue-500' : 'hover:bg-blue-500'}`}
