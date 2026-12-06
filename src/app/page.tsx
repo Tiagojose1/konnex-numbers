@@ -64,17 +64,16 @@ export default function LandingPage() {
         
         {phase === 'logo' && (
           <div className="flex flex-col items-center">
-            {/* 🆕 Logo PNG transparente, sem sombras ou fundos */}
-            <img src="/logo.png" alt="Konnex Numbers" className="w-72 h-auto logo-fade-in object-contain" />
+            {/* 🆕 Novo Logotipo AfriVuna */}
+            <img src="/Logoeco.png" alt="AfriVuna" className="w-72 h-auto logo-fade-in object-contain" />
           </div>
         )}
 
-                {(phase === 'icon' || phase === 'fading') && (
+        {(phase === 'icon' || phase === 'fading') && (
           <div className="flex flex-col items-center">
-            {/* 🆕 A imagem agora tem o nome correto do teu ficheiro: incon.png */}
+            {/* Mantém o ícone que já tinhas */}
             <img src="/incon.png" alt="Konnex Numbers" className="w-32 h-32 logo-fade-in object-contain" />
             
-            {/* 🆕 Texto com o gradiente e o estilo igual à foto que enviaste */}
             <h1 className="text-3xl font-black tracking-tight mt-6 logo-fade-in flex items-center gap-2">
               <span className="bg-gradient-to-r from-violet-500 via-blue-500 to-cyan-400 bg-clip-text text-transparent">
                 Konnex
@@ -115,8 +114,8 @@ export default function LandingPage() {
       {/* Menu Superior */}
       <nav className="bg-slate-900/80 backdrop-blur-md border-b border-slate-800 fixed w-full top-0 z-50">
         <div className="max-w-6xl mx-auto px-6 py-4 flex justify-between items-center">
-          {/* 🆕 Logo PNG transparente */}
-          <img src="/logo.png" alt="Konnex Numbers" className="h-10 object-contain" />
+          {/* 🆕 Novo Logotipo AfriVuna no topo */}
+          <img src="/Logoeco.png" alt="AfriVuna" className="h-10 object-contain" />
           <div className="flex gap-3">
             <Link href="/login" className="text-slate-300 hover:text-white font-medium py-2 px-4 transition-colors">
               Entrar
@@ -172,9 +171,9 @@ export default function LandingPage() {
       {/* Rodapé */}
       <footer className="bg-black text-slate-500 py-12 text-center border-t border-slate-900">
         <div className="max-w-4xl mx-auto px-6">
-          {/* 🆕 Logo PNG transparente no rodapé */}
-          <img src="/logo.png" alt="Konnex Numbers" className="h-12 mx-auto mb-4 opacity-50 object-contain" />
-          <p className="mb-6">© 2026 Konnex Numbers. Todos os direitos reservados.</p>
+          {/* 🆕 Novo Logotipo AfriVuna no rodapé */}
+          <img src="/Logoeco.png" alt="AfriVuna" className="h-12 mx-auto mb-4 opacity-50 object-contain" />
+          <p className="mb-6">© 2026 AfriVuna. Todos os direitos reservados.</p>
           <div className="flex justify-center gap-6 text-sm">
             <Link href="#" className="hover:text-blue-400 transition-colors">Termos de Uso</Link>
             <Link href="#" className="hover:text-blue-400 transition-colors">Privacidade</Link>

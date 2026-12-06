@@ -103,12 +103,12 @@ export default function DashboardPage() {
         {/* ===== SERVIÇOS DO FUTURO / RECOMPENSAS ===== */}
         <div className="flex overflow-x-auto gap-4 pb-4 scrollbar-hide -mx-4 px-4 mb-2 justify-between">
           {[
-            { icon: '🌍', label: 'e-SIM Chamadas', link: '/em-breve' },
+            { icon: '🌍', label: 'e-SIM Chamadas', link: '/esim' }, // 🔄 ALTERADO AQUI: /em-breve -> /esim
             { icon: '📱', label: 'Números Permanentes', link: '/permanentes' },
-            { icon: '🪙', label: 'Recompensas', link: '/recompensas' }, // 🆕 Link real
+            { icon: '🪙', label: 'Recompensas', link: '/recompensas' },
             { icon: '💎', label: 'Bónus VIP', link: '/saldo' },
-            { icon: '🤝', label: 'Convide Amigos', link: '/convide-amigos' }, // 🆕 Link real
-            { icon: '🎥', label: 'Tutoriais', link: '/tutorial' }, // 🆕 Link real
+            { icon: '🤝', label: 'Convide Amigos', link: '/convide-amigos' },
+            { icon: '🎥', label: 'Tutoriais', link: '/tutorial' },
           ].map((item, i) => (
             <Link href={item.link} key={i} className="flex flex-col items-center min-w-[60px] gap-1.5">
               <div className="w-11 h-11 bg-slate-800 rounded-full shadow-sm border border-slate-700 flex items-center justify-center text-xl hover:bg-slate-700 transition-colors">
