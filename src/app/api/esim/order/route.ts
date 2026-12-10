@@ -1,7 +1,6 @@
 // src/app/api/esim/order/route.ts
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
-import { Database } from '@/types/supabase'; // Se tiver os tipos gerados
 
 // Cliente Supabase com Service Role (para ignorar RLS ao debitar saldo)
 const supabaseAdmin = createClient(
