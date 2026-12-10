@@ -84,6 +84,7 @@ export const countries: Country[] = [
     ddis: ['5'] },
   { id: 'mr', name: 'Mauritânia',    code: '+222', flag: '🇲🇷', region: 'África', currency: 'MRU', currencySymbol: 'UM',   priceMultiplier: 1.0,
     ddis: ['2', '3', '4'] },
+  { id: 'yt', name: 'Mayotte',       code: '+262', flag: '🇾🇹', region: 'África', currency: 'EUR', currencySymbol: '€',    priceMultiplier: 1.0 }, // Novo
   { id: 'mz', name: 'Moçambique',    code: '+258', flag: '🇲🇿', region: 'África', currency: 'MZN', currencySymbol: 'MT',   priceMultiplier: 1.0,
     ddis: ['82', '83', '84', '85', '86', '87', '88'] },
   { id: 'na', name: 'Namíbia',       code: '+264', flag: '🇳🇦', region: 'África', currency: 'NAD', currencySymbol: '$',    priceMultiplier: 1.0,
@@ -96,8 +97,10 @@ export const countries: Country[] = [
     ddis: ['7'] },
   { id: 'cf', name: 'República Centro-Africana', code: '+236', flag: '🇨🇫', region: 'África', currency: 'XAF', currencySymbol: 'FCFA', priceMultiplier: 1.0,
     ddis: ['7'] },
+  { id: 're', name: 'Reunião',       code: '+262', flag: '🇷🇪', region: 'África', currency: 'EUR', currencySymbol: '€',    priceMultiplier: 1.0 }, // Novo
   { id: 'rw', name: 'Ruanda',        code: '+250', flag: '🇷🇼', region: 'África', currency: 'RWF', currencySymbol: 'FRw',  priceMultiplier: 1.0,
     ddis: ['72', '73', '78', '79'] },
+  { id: 'eh', name: 'Saara Ocidental', code: '+212', flag: '🇪🇭', region: 'África', currency: 'MAD', currencySymbol: 'DH', priceMultiplier: 1.0 }, // Novo
   { id: 'st', name: 'São Tomé e Príncipe', code: '+239', flag: '🇸🇹', region: 'África', currency: 'STN', currencySymbol: 'Db', priceMultiplier: 1.0,
     ddis: ['98', '99'] },
   { id: 'sn', name: 'Senegal',       code: '+221', flag: '🇸🇳', region: 'África', currency: 'XOF', currencySymbol: 'CFA',  priceMultiplier: 1.0,
@@ -126,24 +129,30 @@ export const countries: Country[] = [
     ddis: ['71', '73', '77', '78'] },
 
   // ─────────────────────────────────────────────
-  // AMÉRICA DO NORTE
+  // AMÉRICA DO NORTE & CARIBE
   // ─────────────────────────────────────────────
+  { id: 'ai', name: 'Anguilla', code: '+1-264', flag: '🇦🇮', region: 'América do Norte', currency: 'XCD', currencySymbol: '$', priceMultiplier: 1.0 }, // Novo
   { id: 'ag', name: 'Antígua e Barbuda', code: '+1-268', flag: '🇦🇬', region: 'América do Norte', currency: 'XCD', currencySymbol: '$',  priceMultiplier: 1.0 },
+  { id: 'aw', name: 'Aruba', code: '+297', flag: '🇦🇼', region: 'América do Norte', currency: 'AWG', currencySymbol: 'ƒ', priceMultiplier: 1.0 }, // Novo
   { id: 'bs', name: 'Bahamas',           code: '+1-242', flag: '🇧🇸', region: 'América do Norte', currency: 'BSD', currencySymbol: '$',  priceMultiplier: 1.0 },
   { id: 'bb', name: 'Barbados',          code: '+1-246', flag: '🇧🇧', region: 'América do Norte', currency: 'BBD', currencySymbol: '$',  priceMultiplier: 1.0 },
   { id: 'bz', name: 'Belize',            code: '+501',   flag: '🇧🇿', region: 'América do Norte', currency: 'BZD', currencySymbol: '$',  priceMultiplier: 1.0 },
+  { id: 'bm', name: 'Bermudas', code: '+1-441', flag: '🇧🇲', region: 'América do Norte', currency: 'BMD', currencySymbol: '$', priceMultiplier: 1.0 }, // Novo
   { id: 'ca', name: 'Canadá',            code: '+1',     flag: '🇨🇦', region: 'América do Norte', currency: 'CAD', currencySymbol: 'C$', priceMultiplier: 1.0,
     ddis: ['416', '604', '613', '647', '780'] },
   { id: 'cr', name: 'Costa Rica',        code: '+506',   flag: '🇨🇷', region: 'América do Norte', currency: 'CRC', currencySymbol: '₡',  priceMultiplier: 1.0,
     ddis: ['6', '7', '8'] },
   { id: 'cu', name: 'Cuba',              code: '+53',    flag: '🇨🇺', region: 'América do Norte', currency: 'CUP', currencySymbol: '$',  priceMultiplier: 1.0,
     ddis: ['5'] },
+  { id: 'cw', name: 'Curaçao', code: '+599', flag: '🇨🇼', region: 'América do Norte', currency: 'ANG', currencySymbol: 'ƒ', priceMultiplier: 1.0 }, // Novo
   { id: 'dm', name: 'Dominica',          code: '+1-767', flag: '🇩🇲', region: 'América do Norte', currency: 'XCD', currencySymbol: '$',  priceMultiplier: 1.0 },
   { id: 'sv', name: 'El Salvador',       code: '+503',   flag: '🇸🇻', region: 'América do Norte', currency: 'USD', currencySymbol: '$',  priceMultiplier: 1.0,
     ddis: ['6', '7'] },
   { id: 'us', name: 'Estados Unidos',    code: '+1',     flag: '🇺🇸', region: 'América do Norte', currency: 'USD', currencySymbol: '$',  priceMultiplier: 0.9,
     ddis: ['202', '212', '305', '312', '404', '415', '617', '646', '702', '718'] },
+  { id: 'gl', name: 'Groenlândia', code: '+299', flag: '🇬🇱', region: 'América do Norte', currency: 'DKK', currencySymbol: 'kr', priceMultiplier: 1.0 }, // Novo
   { id: 'gd', name: 'Granada',           code: '+1-473', flag: '🇬🇩', region: 'América do Norte', currency: 'XCD', currencySymbol: '$',  priceMultiplier: 1.0 },
+  { id: 'gp', name: 'Guadalupe', code: '+590', flag: '🇬🇵', region: 'América do Norte', currency: 'EUR', currencySymbol: '€', priceMultiplier: 1.0 }, // Novo
   { id: 'gt', name: 'Guatemala',         code: '+502',   flag: '🇬🇹', region: 'América do Norte', currency: 'GTQ', currencySymbol: 'Q',  priceMultiplier: 1.0,
     ddis: ['3', '4', '5', '6', '7'] },
   { id: 'ht', name: 'Haiti',             code: '+509',   flag: '🇭🇹', region: 'América do Norte', currency: 'HTG', currencySymbol: 'G',  priceMultiplier: 1.0,
@@ -151,17 +160,25 @@ export const countries: Country[] = [
   { id: 'hn', name: 'Honduras',          code: '+504',   flag: '🇭🇳', region: 'América do Norte', currency: 'HNL', currencySymbol: 'L',  priceMultiplier: 1.0,
     ddis: ['3', '8', '9'] },
   { id: 'jm', name: 'Jamaica',           code: '+1-876', flag: '🇯🇲', region: 'América do Norte', currency: 'JMD', currencySymbol: '$',  priceMultiplier: 1.0 },
+  { id: 'mq', name: 'Martinica', code: '+596', flag: '🇲🇶', region: 'América do Norte', currency: 'EUR', currencySymbol: '€', priceMultiplier: 1.0 }, // Novo
   { id: 'mx', name: 'México',            code: '+52',    flag: '🇲🇽', region: 'América do Norte', currency: 'MXN', currencySymbol: '$',  priceMultiplier: 1.1,
     ddis: ['55', '81', '33', '22', '44', '99'] },
+  { id: 'ms', name: 'Montserrat', code: '+1-664', flag: '🇲🇸', region: 'América do Norte', currency: 'XCD', currencySymbol: '$', priceMultiplier: 1.0 }, // Novo
   { id: 'ni', name: 'Nicarágua',         code: '+505',   flag: '🇳🇮', region: 'América do Norte', currency: 'NIO', currencySymbol: 'C$', priceMultiplier: 1.0,
     ddis: ['7', '8'] },
   { id: 'pa', name: 'Panamá',            code: '+507',   flag: '🇵🇦', region: 'América do Norte', currency: 'PAB', currencySymbol: 'B/.', priceMultiplier: 1.0,
     ddis: ['6'] },
+  { id: 'pr', name: 'Porto Rico', code: '+1-787', flag: '🇵🇷', region: 'América do Norte', currency: 'USD', currencySymbol: '$', priceMultiplier: 1.0 }, // Novo
   { id: 'do', name: 'República Dominicana', code: '+1-809', flag: '🇩🇴', region: 'América do Norte', currency: 'DOP', currencySymbol: 'RD$', priceMultiplier: 1.0 },
-  { id: 'lc', name: 'Santa Lúcia',       code: '+1-758', flag: '🇱🇨', region: 'América do Norte', currency: 'XCD', currencySymbol: '$',  priceMultiplier: 1.0 },
+  { id: 'bl', name: 'São Bartolomeu', code: '+590', flag: '🇧🇱', region: 'América do Norte', currency: 'EUR', currencySymbol: '€', priceMultiplier: 1.0 }, // Novo
   { id: 'kn', name: 'São Cristóvão e Nevis', code: '+1-869', flag: '🇰🇳', region: 'América do Norte', currency: 'XCD', currencySymbol: '$', priceMultiplier: 1.0 },
+  { id: 'lc', name: 'Santa Lúcia',       code: '+1-758', flag: '🇱🇨', region: 'América do Norte', currency: 'XCD', currencySymbol: '$',  priceMultiplier: 1.0 },
+  { id: 'mf', name: 'São Martinho', code: '+590', flag: '🇲🇫', region: 'América do Norte', currency: 'EUR', currencySymbol: '€', priceMultiplier: 1.0 }, // Novo
   { id: 'vc', name: 'São Vicente e Granadinas', code: '+1-784', flag: '🇻🇨', region: 'América do Norte', currency: 'XCD', currencySymbol: '$', priceMultiplier: 1.0 },
   { id: 'tt', name: 'Trinidad e Tobago', code: '+1-868', flag: '🇹🇹', region: 'América do Norte', currency: 'TTD', currencySymbol: 'TT$', priceMultiplier: 1.0 },
+  { id: 'tc', name: 'Ilhas Turcas e Caicos', code: '+1-649', flag: '🇹🇨', region: 'América do Norte', currency: 'USD', currencySymbol: '$', priceMultiplier: 1.0 }, // Novo
+  { id: 'vi', name: 'Ilhas Virgens Americanas', code: '+1-340', flag: '🇻🇮', region: 'América do Norte', currency: 'USD', currencySymbol: '$', priceMultiplier: 1.0 }, // Novo
+  { id: 'vg', name: 'Ilhas Virgens Britânicas', code: '+1-284', flag: '🇻🇬', region: 'América do Norte', currency: 'USD', currencySymbol: '$', priceMultiplier: 1.0 }, // Novo
 
   // ─────────────────────────────────────────────
   // AMÉRICA DO SUL
@@ -178,6 +195,7 @@ export const countries: Country[] = [
     ddis: ['3'] },
   { id: 'ec', name: 'Equador',    code: '+593', flag: '🇪🇨', region: 'América do Sul', currency: 'USD', currencySymbol: '$',   priceMultiplier: 1.0,
     ddis: ['9'] },
+  { id: 'gf', name: 'Guiana Francesa', code: '+594', flag: '🇬🇫', region: 'América do Sul', currency: 'EUR', currencySymbol: '€', priceMultiplier: 1.0 }, // Novo
   { id: 'gy', name: 'Guiana',     code: '+592', flag: '🇬🇾', region: 'América do Sul', currency: 'GYD', currencySymbol: '$',   priceMultiplier: 1.0,
     ddis: ['6'] },
   { id: 'py', name: 'Paraguai',   code: '+595', flag: '🇵🇾', region: 'América do Sul', currency: 'PYG', currencySymbol: '₲',   priceMultiplier: 1.0,
@@ -251,6 +269,7 @@ export const countries: Country[] = [
     ddis: ['20'] },
   { id: 'lb', name: 'Líbano',       code: '+961', flag: '🇱🇧', region: 'Ásia', currency: 'LBP', currencySymbol: 'ل.ل', priceMultiplier: 1.0,
     ddis: ['3', '7', '8'] },
+  { id: 'mo', name: 'Macau', code: '+853', flag: '🇲🇴', region: 'Ásia', currency: 'MOP', currencySymbol: 'MOP$', priceMultiplier: 1.0 }, // Novo
   { id: 'my', name: 'Malásia',      code: '+60',  flag: '🇲🇾', region: 'Ásia', currency: 'MYR', currencySymbol: 'RM',  priceMultiplier: 1.0,
     ddis: ['1'] },
   { id: 'mv', name: 'Maldivas',     code: '+960', flag: '🇲🇻', region: 'Ásia', currency: 'MVR', currencySymbol: 'Rf',  priceMultiplier: 1.0,
@@ -327,8 +346,10 @@ export const countries: Country[] = [
     ddis: ['4', '5'] },
   { id: 'fr', name: 'França',        code: '+33',  flag: '🇫🇷', region: 'Europa', currency: 'EUR', currencySymbol: '€',    priceMultiplier: 1.3,
     ddis: ['6', '7'] },
+  { id: 'gi', name: 'Gibraltar', code: '+350', flag: '🇬🇮', region: 'Europa', currency: 'GIP', currencySymbol: '£', priceMultiplier: 1.0 }, // Novo
   { id: 'gr', name: 'Grécia',        code: '+30',  flag: '🇬🇷', region: 'Europa', currency: 'EUR', currencySymbol: '€',    priceMultiplier: 1.0,
     ddis: ['6'] },
+  { id: 'gg', name: 'Guernsey', code: '+44', flag: '🇬🇬', region: 'Europa', currency: 'GBP', currencySymbol: '£', priceMultiplier: 1.0 }, // Novo
   { id: 'hu', name: 'Hungria',       code: '+36',  flag: '🇭🇺', region: 'Europa', currency: 'HUF', currencySymbol: 'Ft',   priceMultiplier: 1.0,
     ddis: ['2', '3', '7'] },
   { id: 'ie', name: 'Irlanda',       code: '+353', flag: '🇮🇪', region: 'Europa', currency: 'EUR', currencySymbol: '€',    priceMultiplier: 1.0,
@@ -337,6 +358,8 @@ export const countries: Country[] = [
     ddis: ['6', '7', '8'] },
   { id: 'it', name: 'Itália',        code: '+39',  flag: '🇮🇹', region: 'Europa', currency: 'EUR', currencySymbol: '€',    priceMultiplier: 1.3,
     ddis: ['32', '33', '34', '35', '36', '37', '38', '39'] },
+  { id: 'je', name: 'Bailiado de Jersey', code: '+44', flag: '🇯🇪', region: 'Europa', currency: 'GBP', currencySymbol: '£', priceMultiplier: 1.0 }, // Novo
+  { id: 'xk', name: 'Kosovo', code: '+383', flag: '🇽🇰', region: 'Europa', currency: 'EUR', currencySymbol: '€', priceMultiplier: 1.0 }, // Novo
   { id: 'lv', name: 'Letónia',       code: '+371', flag: '🇱🇻', region: 'Europa', currency: 'EUR', currencySymbol: '€',    priceMultiplier: 1.0,
     ddis: ['2'] },
   { id: 'li', name: 'Liechtenstein', code: '+423', flag: '🇱🇮', region: 'Europa', currency: 'CHF', currencySymbol: 'Fr',   priceMultiplier: 1.0,
@@ -349,6 +372,7 @@ export const countries: Country[] = [
     ddis: ['7'] },
   { id: 'mt', name: 'Malta',         code: '+356', flag: '🇲🇹', region: 'Europa', currency: 'EUR', currencySymbol: '€',    priceMultiplier: 1.0,
     ddis: ['7', '9'] },
+  { id: 'im', name: 'Ilha de Man', code: '+44', flag: '🇮🇲', region: 'Europa', currency: 'GBP', currencySymbol: '£', priceMultiplier: 1.0 }, // Novo
   { id: 'md', name: 'Moldávia',      code: '+373', flag: '🇲🇩', region: 'Europa', currency: 'MDL', currencySymbol: 'L',    priceMultiplier: 1.0,
     ddis: ['6', '7'] },
   { id: 'mc', name: 'Mónaco',        code: '+377', flag: '🇲🇨', region: 'Europa', currency: 'EUR', currencySymbol: '€',    priceMultiplier: 1.0,
@@ -384,6 +408,7 @@ export const countries: Country[] = [
   // ─────────────────────────────────────────────
   // OCEANIA
   // ─────────────────────────────────────────────
+  { id: 'as', name: 'Samoa Americana', code: '+1-684', flag: '🇦🇸', region: 'Oceania', currency: 'USD', currencySymbol: '$', priceMultiplier: 1.0 }, // Novo
   { id: 'au', name: 'Austrália',      code: '+61',  flag: '🇦🇺', region: 'Oceania', currency: 'AUD', currencySymbol: 'A$', priceMultiplier: 1.4,
     ddis: ['4'] },
   { id: 'fj', name: 'Fiji',           code: '+679', flag: '🇫🇯', region: 'Oceania', currency: 'FJD', currencySymbol: 'FJ$', priceMultiplier: 1.0,
@@ -394,21 +419,25 @@ export const countries: Country[] = [
   { id: 'fm', name: 'Micronésia',     code: '+691', flag: '🇫🇲', region: 'Oceania', currency: 'USD', currencySymbol: '$',  priceMultiplier: 1.0 },
   { id: 'nr', name: 'Nauru',          code: '+674', flag: '🇳🇷', region: 'Oceania', currency: 'AUD', currencySymbol: 'A$', priceMultiplier: 1.0,
     ddis: ['5'] },
+  { id: 'nc', name: 'Nova Caledónia', code: '+687', flag: '🇳🇨', region: 'Oceania', currency: 'XPF', currencySymbol: '₣', priceMultiplier: 1.0 }, // Novo
   { id: 'nz', name: 'Nova Zelândia',  code: '+64',  flag: '🇳🇿', region: 'Oceania', currency: 'NZD', currencySymbol: 'NZ$', priceMultiplier: 1.0,
     ddis: ['2'] },
   { id: 'pw', name: 'Palau',          code: '+680', flag: '🇵🇼', region: 'Oceania', currency: 'USD', currencySymbol: '$',  priceMultiplier: 1.0,
     ddis: ['7'] },
   { id: 'pg', name: 'Papua-Nova Guiné', code: '+675', flag: '🇵🇬', region: 'Oceania', currency: 'PGK', currencySymbol: 'K', priceMultiplier: 1.0,
     ddis: ['7'] },
+  { id: 'pf', name: 'Polinésia Francesa', code: '+689', flag: '🇵🇫', region: 'Oceania', currency: 'XPF', currencySymbol: '₣', priceMultiplier: 1.0 }, // Novo
   { id: 'ws', name: 'Samoa',          code: '+685', flag: '🇼🇸', region: 'Oceania', currency: 'WST', currencySymbol: 'T',  priceMultiplier: 1.0,
     ddis: ['7'] },
   { id: 'sb', name: 'Ilhas Salomão',  code: '+677', flag: '🇸🇧', region: 'Oceania', currency: 'SBD', currencySymbol: '$',  priceMultiplier: 1.0,
     ddis: ['7'] },
+  { id: 'tk', name: 'Tokelau', code: '+690', flag: '🇹🇰', region: 'Oceania', currency: 'NZD', currencySymbol: 'NZ$', priceMultiplier: 1.0 }, // Novo
   { id: 'to', name: 'Tonga',          code: '+676', flag: '🇹🇴', region: 'Oceania', currency: 'TOP', currencySymbol: 'T$', priceMultiplier: 1.0,
     ddis: ['7'] },
   { id: 'tv', name: 'Tuvalu',         code: '+688', flag: '🇹🇻', region: 'Oceania', currency: 'AUD', currencySymbol: 'A$', priceMultiplier: 1.0 },
   { id: 'vu', name: 'Vanuatu',        code: '+678', flag: '🇻🇺', region: 'Oceania', currency: 'VUV', currencySymbol: 'VT', priceMultiplier: 1.0,
     ddis: ['5', '7'] },
+  { id: 'wf', name: 'Wallis e Futuna', code: '+681', flag: '🇼🇫', region: 'Oceania', currency: 'XPF', currencySymbol: '₣', priceMultiplier: 1.0 }, // Novo
 ];
 
 export const continents = [

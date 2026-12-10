@@ -10,20 +10,16 @@ export default function EsimWelcomePage() {
   const router = useRouter();
 
   const handleContinuar = () => {
-    router.push('/esim/painel'); // Redireciona para o Painel Principal do eSIM
+    router.push('/esim/painel'); // Vai para o Painel
     toast.info('A carregar ambiente eSIM...');
   };
 
   return (
     <div className="min-h-screen bg-[#0f172a] flex flex-col items-center justify-center p-6 font-sans text-white">
       
-      {/* 🆕 IMAGEM DO eSIM (Ajustada para não cortar e manter proporção) */}
+      {/* IMAGEM DO eSIM */}
       <div className="w-full max-w-sm mx-auto rounded-3xl overflow-hidden shadow-[0_0_50px_rgba(34,211,238,0.15)] mb-8 border border-slate-700/50">
-        <img 
-          src="/eSIM.jpeg" 
-          alt="eSIM Konnex" 
-          className="w-full h-auto block" 
-        />
+        <img src="/eSIM.jpeg" alt="eSIM Konnex" className="w-full h-auto block" />
       </div>
 
       {/* MENSAGEM DE BOAS VINDAS */}
