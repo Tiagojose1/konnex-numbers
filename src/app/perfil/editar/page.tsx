@@ -8,7 +8,6 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { formatarMoeda } from '@/lib/currencies';
 import { toast } from 'sonner';
-import { countries } from '@/data/countries'; // 🆕 Importa a lista global de países
 
 export default function PerfilPage() {
   const router = useRouter();
@@ -28,7 +27,7 @@ export default function PerfilPage() {
   
   // Novos Dados Pessoais
   const [dataNascimento, setDataNascimento] = useState('');
-  const [paisResidencia, setPaisResidencia] = useState(''); // 🆕 Inicia vazio, não força Moçambique
+  const [paisResidencia, setPaisResidencia] = useState('');
   const [genero, setGenero] = useState('');
 
   // Estados de Edição
@@ -60,7 +59,7 @@ export default function PerfilPage() {
         setUserCode(profile.user_code || 'Gerando...'); 
         
         setDataNascimento(profile.data_nascimento || '');
-        setPaisResidencia(profile.pais_residencia || ''); // 🆕 Se não tiver, fica vazio
+        setPaisResidencia(profile.pais_residencia || 'Não definido no registo');
         setGenero(profile.genero || '');
       }
       setLoading(false);
@@ -108,13 +107,13 @@ export default function PerfilPage() {
     const telParaGuardar = telefone.trim() === '' ? null : telefone;
     const dataParaGuardar = dataNascimento.trim() === '' ? null : dataNascimento;
 
+    // 🆕 O 'pais_residencia' foi REMOVIDO daqui para não permitir alteração
     const { data, error } = await supabase
       .from('profiles')
       .update({ 
         nome_completo: nome, 
         telefone: telParaGuardar,
         data_nascimento: dataParaGuardar,
-        pais_residencia: paisResidencia || null, // 🆕 Permite guardar nulo se não escolher
         genero: genero || null
       })
       .eq('id', session.user.id)
@@ -275,14 +274,16 @@ export default function PerfilPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-yellow-400 uppercase mb-2">País de Residência</label>
-                  {/* 🆕 Lista Global de Países */}
-                  <select value={paisResidencia} onChange={(e) => setPaisResidencia(e.target.value)} className="w-full p-3 bg-[#0f172a] text-white border border-slate-600 rounded-lg outline-none focus:border-yellow-400">
-                    <option value="" disabled>Selecione o seu país</option>
-                    {countries.map((c) => (
-                      <option key={c.id} value={c.name}>{c.name}</option>
-                    ))}
-                  </select>
+                  <label className="block text-xs font-bold text-slate-400 uppercase mb-2">País de Residência</label>
+                  {/* 🆕 Campo Bloqueado (Read-Only) */}
+                  <input 
+                    type="text" 
+                    value={paisResidencia} 
+                    disabled 
+                    className="w-full p-3 bg-[#0f172a]/50 text-slate-400 border border-slate-700 rounded-lg cursor-not-allowed" 
+                    title="O país de residência não pode ser alterado após o registo."
+                  />
+                  <p className="text-[10px] text-slate-500 mt-1">Este dado foi definido no registo e não pode ser alterado.</p>
                 </div>
 
                 <div>
