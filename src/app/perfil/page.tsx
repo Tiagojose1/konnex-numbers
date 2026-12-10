@@ -27,7 +27,7 @@ export default function PerfilPage() {
   
   // Novos Dados Pessoais
   const [dataNascimento, setDataNascimento] = useState('');
-  const [paisResidencia, setPaisResidencia] = useState('Moçambique');
+  const [paisResidencia, setPaisResidencia] = useState('Não definido');
   const [genero, setGenero] = useState('');
 
   // Estados de Edição
@@ -52,14 +52,14 @@ export default function PerfilPage() {
 
       if (profile) {
         setNome(profile.nome_completo || '');
-        setTelefone(profile.telefone || 'Não definido');
+        setTelefone(profile.telefone || '');
         setCurrency(profile.currency || 'MZN');
         setSaldo(parseFloat(profile.saldo) || 0);
         setAvatarUrl(profile.avatar_url || null);
         setUserCode(profile.user_code || 'Gerando...'); 
         
         setDataNascimento(profile.data_nascimento || '');
-        setPaisResidencia(profile.pais_residencia || 'Moçambique');
+        setPaisResidencia(profile.pais_residencia || 'Não definido');
         setGenero(profile.genero || '');
       }
       setLoading(false);
@@ -98,24 +98,22 @@ export default function PerfilPage() {
     }
   };
 
-  // 🆕 Função de atualizar com verificação real de erro
   const handleAtualizarPerfil = async () => {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return;
 
     const toastId = toast.loading('A atualizar o perfil...');
 
-    const telParaGuardar = (telefone === 'Não definido' || telefone.trim() === '') ? null : telefone;
+    const telParaGuardar = telefone.trim() === '' ? null : telefone;
     const dataParaGuardar = dataNascimento.trim() === '' ? null : dataNascimento;
 
-    // 🆕 O .select() obriga o Supabase a devolver os dados atualizados. Se o RLS bloquear, a array vem vazia.
+    // 🆕 O 'pais_residencia' NÃO ESTÁ AQUI, logo não pode ser alterado
     const { data, error } = await supabase
       .from('profiles')
       .update({ 
         nome_completo: nome, 
         telefone: telParaGuardar,
         data_nascimento: dataParaGuardar,
-        pais_residencia: paisResidencia,
         genero: genero || null
       })
       .eq('id', session.user.id)
@@ -203,7 +201,7 @@ export default function PerfilPage() {
               <div className="flex-1">
                 <h2 className="text-xl font-bold">{nome || 'Utilizador Konnex'}</h2>
                 <p className="text-slate-400 text-sm mt-1">
-                  📞 {telefone === 'Não definido' ? 'Número não registado' : telefone}
+                  📞 {telefone ? telefone : 'Número não registado'}
                 </p>
                 <p className="text-slate-500 text-xs font-mono mt-1">
                   ID: {userCode}
@@ -276,19 +274,18 @@ export default function PerfilPage() {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-yellow-400 uppercase mb-2">País de Residência</label>
-                  <select value={paisResidencia} onChange={(e) => setPaisResidencia(e.target.value)} className="w-full p-3 bg-[#0f172a] text-white border border-slate-600 rounded-lg outline-none focus:border-yellow-400">
-                    <option value="Moçambique">Moçambique</option>
-                    <option value="Brasil">Brasil</option>
-                    <option value="Portugal">Portugal</option>
-                    <option value="África do Sul">África do Sul</option>
-                    <option value="Angola">Angola</option>
-                  </select>
+                  <label className="block text-xs font-bold text-slate-400 uppercase mb-2">País de Residência (Definido no Registo)</label>
+                  <input 
+                    type="text" 
+                    value={paisResidencia} 
+                    disabled 
+                    className="w-full p-3 bg-[#0f172a]/50 text-slate-500 border border-slate-700 rounded-lg cursor-not-allowed" 
+                  />
                 </div>
 
                 <div>
                   <label className="block text-xs font-bold text-slate-400 uppercase mb-2">Telefone</label>
-                  <input type="tel" value={telefone === 'Não definido' ? '' : telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="Ex: 84XXXXXXX" className="w-full p-3 bg-[#0f172a] text-white border border-slate-600 rounded-lg outline-none focus:border-yellow-400" />
+                  <input type="tel" value={telefone} onChange={(e) => setTelefone(e.target.value)} placeholder="Ex: 84XXXXXXX" className="w-full p-3 bg-[#0f172a] text-white border border-slate-600 rounded-lg outline-none focus:border-yellow-400" />
                 </div>
 
                 <div>
