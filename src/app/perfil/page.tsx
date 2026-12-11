@@ -8,7 +8,7 @@ import Link from 'next/link';
 import { supabase } from '@/lib/supabase';
 import { formatarMoeda } from '@/lib/currencies';
 import { toast } from 'sonner';
-import { countries } from '@/data/countries'; // 🆕 Importa os países para as bandeiras
+import { countries } from '@/data/countries';
 
 export default function PerfilPage() {
   const router = useRouter();
@@ -28,7 +28,7 @@ export default function PerfilPage() {
   
   // Novos Dados Pessoais
   const [dataNascimento, setDataNascimento] = useState('');
-  const [paisResidencia, setPaisResidencia] = useState('Não definido');
+  const [paisResidencia, setPaisResidencia] = useState('Moçambique');
   const [genero, setGenero] = useState('');
 
   // Estados de Edição
@@ -60,7 +60,7 @@ export default function PerfilPage() {
         setUserCode(profile.user_code || 'Gerando...'); 
         
         setDataNascimento(profile.data_nascimento || '');
-        setPaisResidencia(profile.pais_residencia || 'Não definido');
+        setPaisResidencia(profile.pais_residencia || 'Moçambique');
         setGenero(profile.genero || '');
       }
       setLoading(false);
@@ -108,7 +108,6 @@ export default function PerfilPage() {
     const telParaGuardar = telefone.trim() === '' ? null : telefone;
     const dataParaGuardar = dataNascimento.trim() === '' ? null : dataNascimento;
 
-    // O 'pais_residencia' NÃO ESTÁ AQUI, logo não pode ser alterado
     const { data, error } = await supabase
       .from('profiles')
       .update({ 
@@ -153,20 +152,30 @@ export default function PerfilPage() {
     router.push('/login');
   };
 
-  // 🆕 Função para descobrir a bandeira do país através do número de telefone
-  const getFlagFromPhone = (phone: string) => {
-    if (!phone) return '🌍';
-    // Ordena os países pelo código mais longo para evitar conflitos (ex: +1-809 antes de +1)
-    const sortedCountries = [...countries].sort((a, b) => b.code.length - a.code.length);
-    const found = sortedCountries.find(c => phone.startsWith(c.code));
-    return found ? found.flag : '🌍';
+  // 🆕 Função Melhorada: Se o número não tiver código do país, usa a bandeira do País de Residência
+  const getFlagFromPhone = (phone: string, fallbackCountryName: string) => {
+    if (phone) {
+      // 1. Tenta encontrar a bandeira pelo código do país no número
+      const cleanPhone = phone.replace(/\D/g, '');
+      const sortedCountries = [...countries].sort((a, b) => b.code.length - a.code.length);
+      const foundByPhone = sortedCountries.find(c => {
+        const cleanCode = c.code.replace(/\D/g, '');
+        return cleanPhone.startsWith(cleanCode);
+      });
+      
+      if (foundByPhone) return foundByPhone.flag;
+    }
+
+    // 2. Se não encontrou pelo número (ou não tem número), usa o País de Residência
+    const fallbackCountry = countries.find(c => c.name === fallbackCountryName);
+    return fallbackCountry ? fallbackCountry.flag : '🌍';
   };
 
   // 🆕 Função para mostrar bandeira e nome do país de residência
   const getCountryWithFlag = (countryName: string) => {
     if (!countryName || countryName === 'Não definido') return '🌍 Não definido';
     const country = countries.find(c => c.name === countryName);
-    return country ? `${country.flag} ${country.name}` : countryName;
+    return country ? `${country.flag} ${country.name}` : `🌍 ${countryName}`;
   };
 
   if (loading) return <div className="min-h-screen bg-slate-950 flex justify-center items-center text-white">A carregar...</div>;
@@ -218,11 +227,11 @@ export default function PerfilPage() {
               <div className="flex-1">
                 <h2 className="text-xl font-bold">{nome || 'Utilizador Konnex'}</h2>
                 
-                {/* 🆕 Bandeira no lugar do ícone do telefone */}
+                {/* 🆕 Bandeira baseada no telefone OU no país */}
                 <p className="text-slate-400 text-sm mt-1 flex items-center gap-2">
                   {telefone ? (
                     <>
-                      <span className="text-base">{getFlagFromPhone(telefone)}</span>
+                      <span className="text-base">{getFlagFromPhone(telefone, paisResidencia)}</span>
                       <span>{telefone}</span>
                     </>
                   ) : (
@@ -302,7 +311,6 @@ export default function PerfilPage() {
 
                 <div>
                   <label className="block text-xs font-bold text-slate-400 uppercase mb-2">País de Residência (Definido no Registo)</label>
-                  {/* 🆕 Mostra o país com a bandeira mas bloqueado para não editar */}
                   <div className="w-full p-3 bg-[#0f172a]/50 text-slate-400 border border-slate-700 rounded-lg cursor-not-allowed flex items-center gap-2">
                     <span className="text-lg">{getCountryWithFlag(paisResidencia).split(' ')[0]}</span>
                     <span>{paisResidencia}</span>
