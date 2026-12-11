@@ -152,29 +152,37 @@ export default function PerfilPage() {
     router.push('/login');
   };
 
-  // 🆕 Função Melhorada: Se o número não tiver código do país, usa a bandeira do País de Residência
-  const getFlagFromPhone = (phone: string, fallbackCountryName: string) => {
+  // ==========================================
+  // 🆕 LÓGICA GLOBAL DEFINITIVA PARA BANDEIRAS
+  // ==========================================
+  const getFlagFromPhone = (phone: string, countryName: string) => {
+    // 1. PRIORIDADE MÁXIMA: Usa o país de residência do utilizador. 
+    // Como este dado é escolhido no registo, é 100% fiável e funciona para qualquer país do mundo.
+    if (countryName && countryName !== 'Não definido' && countryName !== 'undefined') {
+      const profileCountry = countries.find(c => c.name.toLowerCase() === countryName.toLowerCase());
+      if (profileCountry) {
+        return profileCountry.flag;
+      }
+    }
+
+    // 2. PLANO B: Se o país não estiver definido por algum motivo, tenta ler os primeiros dígitos do número.
     if (phone) {
-      // 1. Tenta encontrar a bandeira pelo código do país no número
       const cleanPhone = phone.replace(/\D/g, '');
       const sortedCountries = [...countries].sort((a, b) => b.code.length - a.code.length);
       const foundByPhone = sortedCountries.find(c => {
         const cleanCode = c.code.replace(/\D/g, '');
         return cleanPhone.startsWith(cleanCode);
       });
-      
       if (foundByPhone) return foundByPhone.flag;
     }
 
-    // 2. Se não encontrou pelo número (ou não tem número), usa o País de Residência
-    const fallbackCountry = countries.find(c => c.name === fallbackCountryName);
-    return fallbackCountry ? fallbackCountry.flag : '🌍';
+    return '🌍';
   };
 
   // 🆕 Função para mostrar bandeira e nome do país de residência
   const getCountryWithFlag = (countryName: string) => {
     if (!countryName || countryName === 'Não definido') return '🌍 Não definido';
-    const country = countries.find(c => c.name === countryName);
+    const country = countries.find(c => c.name.toLowerCase() === countryName.toLowerCase());
     return country ? `${country.flag} ${country.name}` : `🌍 ${countryName}`;
   };
 
@@ -227,7 +235,7 @@ export default function PerfilPage() {
               <div className="flex-1">
                 <h2 className="text-xl font-bold">{nome || 'Utilizador Konnex'}</h2>
                 
-                {/* 🆕 Bandeira baseada no telefone OU no país */}
+                {/* 🆕 Bandeira baseada ESTRITAMENTE no País de Residência */}
                 <p className="text-slate-400 text-sm mt-1 flex items-center gap-2">
                   {telefone ? (
                     <>
