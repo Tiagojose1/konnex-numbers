@@ -14,6 +14,9 @@ export default function PermanentesPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [currency, setCurrency] = useState('MZN');
+  
+  // 🆕 ESTADO PARA EVITAR O ERRO DE HIDRATAÇÃO
+  const [isMounted, setIsMounted] = useState(false);
 
   const [etapa, setEtapa] = useState<1 | 2 | 3>(1);
   const [abaAtiva, setAbaAtiva] = useState<'comprar' | 'meus-numeros' | 'sms-recebidos' | 'historico'>('comprar');
@@ -38,6 +41,11 @@ export default function PermanentesPage() {
     { dias: 30, precoUSD: 18.00, label: '30 Dias', desc: 'Mensal', badge: 'MAIS ESCOLHIDO', economia: 'Economize 18%' },
     { dias: 90, precoUSD: 45.00, label: '90 Dias', desc: 'Trimestral', badge: 'MAIOR ECONOMIA', economia: 'Economize 40%' },
   ];
+
+  // 🆕 GARANTE QUE A PÁGINA SÓ RENDERIZA NO CLIENTE
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   useEffect(() => {
     const carregarDados = async () => {
@@ -154,6 +162,15 @@ export default function PermanentesPage() {
       setLoading(false);
     }
   };
+
+  // 🆕 PREVINE O ERRO DE HIDRATAÇÃO (Ecrã vermelho)
+  if (!isMounted) {
+    return (
+      <div className="min-h-screen bg-[#0f172a] flex justify-center items-center">
+        <p className="text-cyan-500 font-medium animate-pulse">A carregar...</p>
+      </div>
+    );
+  }
 
   // ==========================================
   // ETAPA 1: NOVIDADE (HERO BACKGROUND)
