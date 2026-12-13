@@ -11,13 +11,15 @@ import { toast } from 'sonner';
 export default function DetalhePedidoPage({ params }: { params: { id: string } }) {
   const router = useRouter();
   const [pedido, setPedido] = useState<any>(null);
-  const [tempoRestante, setTempoRestante] = useState(0); // Em segundos
+  const [tempoRestante, setTempoRestante] = useState(0);
   const [loading, setLoading] = useState(true);
   const [copiado, setCopiado] = useState(false);
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
 
-  // Carregar os dados do pedido
   useEffect(() => {
+    let canal: any = null;
+    let intervaloSms: NodeJS.Timeout;
+
     const carregarPedido = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) return;
@@ -34,32 +36,44 @@ export default function DetalhePedidoPage({ params }: { params: { id: string } }
         calcularTempo(data.data_criacao, data.status);
       }
       setLoading(false);
+
+      // 🆕 Polling: Verifica o SMS a cada 5 segundos se estiver aguardando
+      intervaloSms = setInterval(async () => {
+        if (data?.status === 'Aguardando') {
+          await fetch('/api/verificar-sms', {
+            method: 'POST', 
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ pedidoId: params.id, userId: session.user.id }),
+          });
+        }
+      }, 5000);
+
+      // Tempo real
+      canal = supabase.channel(`pedido-${params.id}`)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${params.id}` }, (payload) => {
+          setPedido(payload.new);
+          if (payload.new.status === 'Concluído') {
+            toast.success('SMS Recebido!');
+            calcularTempo(payload.new.data_criacao, payload.new.status);
+          }
+        }).subscribe();
     };
 
     carregarPedido();
 
-    // Escutar alterações em tempo real (para o SMS chegar sem dar F5)
-    const canal = supabase.channel(`pedido-${params.id}`)
-      .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `id=eq.${params.id}` }, (payload) => {
-        setPedido(payload.new);
-        if (payload.new.status === 'Concluído') {
-          toast.success('SMS Recebido!');
-        }
-      }).subscribe();
-
     return () => {
-      supabase.removeChannel(canal);
+      if (canal) supabase.removeChannel(canal);
       if (intervalRef.current) clearInterval(intervalRef.current);
+      if (intervaloSms) clearInterval(intervaloSms);
     };
   }, [params.id]);
 
-  // Lógica do Timer (15 minutos de validade)
   const calcularTempo = (dataCriacao: string, status: string) => {
     if (status !== 'Aguardando') return;
 
     const agora = new Date().getTime();
     const criacao = new Date(dataCriacao).getTime();
-    const limite = criacao + 15 * 60 * 1000; // 15 minutos
+    const limite = criacao + 15 * 60 * 1000; 
     const diferenca = Math.max(0, Math.floor((limite - agora) / 1000));
     
     setTempoRestante(diferenca);
@@ -86,8 +100,10 @@ export default function DetalhePedidoPage({ params }: { params: { id: string } }
   };
 
   const copiarCodigo = () => {
-    if (pedido?.codigo_recebido) {
-      navigator.clipboard.writeText(pedido.codigo_recebido);
+    // O código pode estar em codigo_recebido ou sms_otp
+    const codigoFinal = pedido?.codigo_recebido || pedido?.sms_otp;
+    if (codigoFinal) {
+      navigator.clipboard.writeText(codigoFinal);
       setCopiado(true);
       setTimeout(() => setCopiado(false), 2000);
     }
@@ -101,7 +117,9 @@ export default function DetalhePedidoPage({ params }: { params: { id: string } }
     if (!confirmacao) return;
 
     toast.loading('A cancelar...', { id: 'cancelar' });
-    const res = await fetch('/api/cancelar-pedido', {
+    
+    // 🆕 URL atualizada para /api/cancelar
+    const res = await fetch('/api/cancelar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pedidoId: pedido.id, userId: session.user.id })
@@ -119,6 +137,9 @@ export default function DetalhePedidoPage({ params }: { params: { id: string } }
   if (loading) return <div className="min-h-screen bg-[#0f172a] flex items-center justify-center text-white">A carregar pedido...</div>;
   if (!pedido) return <div className="min-h-screen bg-[#0f172a] flex items-center justify-center text-white">Pedido não encontrado.</div>;
 
+  const isSucesso = pedido.status === 'Concluído';
+  const codigoFinal = pedido.codigo_recebido || pedido.sms_otp;
+
   return (
     <div className="min-h-screen bg-[#0f172a] p-4 font-sans text-white pb-24">
       <div className="max-w-md mx-auto">
@@ -128,7 +149,6 @@ export default function DetalhePedidoPage({ params }: { params: { id: string } }
           <h1 className="text-xl font-bold">Detalhes do Pedido</h1>
         </header>
 
-        {/* CARTÃO DO SERVIÇO */}
         <div className="bg-slate-800 rounded-2xl p-6 border border-slate-700 text-center mb-6 shadow-xl relative overflow-hidden">
           <h2 className="text-2xl font-bold text-white mb-1">{pedido.servico}</h2>
           <p className="text-slate-400 text-sm mb-4">{pedido.pais}</p>
@@ -148,25 +168,24 @@ export default function DetalhePedidoPage({ params }: { params: { id: string } }
           )}
         </div>
 
-        {/* CÓDIGO RECEBIDO */}
-        {pedido.sms_otp === 'Sucesso' && pedido.codigo_recebido && (
+        {/* 🆕 Atualizado para verificar se o status é 'Concluído' */}
+        {isSucesso && codigoFinal && (
           <div className="bg-green-900/20 rounded-2xl p-6 border border-green-700 text-center mb-6 shadow-lg">
             <p className="text-sm text-green-400 font-bold uppercase mb-2">Código Recebido!</p>
-            <p className="text-5xl font-extrabold text-white tracking-widest mb-4">{pedido.codigo_recebido}</p>
+            <p className="text-5xl font-extrabold text-white tracking-widest mb-4">{codigoFinal}</p>
             <button onClick={copiarCodigo} className="bg-green-500 hover:bg-green-400 text-slate-900 font-bold py-3 px-6 rounded-xl w-full transition-colors">
               {copiado ? '✓ Copiado!' : 'Copiar Código'}
             </button>
           </div>
         )}
 
-        {/* BOTÃO DE CANCELAR */}
         {pedido.status === 'Aguardando' && (
           <button onClick={cancelarPedido} className="w-full bg-slate-800 text-red-400 font-bold py-4 rounded-xl border border-red-900/50 hover:bg-red-900/20 transition-colors">
             Cancelar e Reembolsar
           </button>
         )}
 
-        {pedido.status === 'Cancelado' && (
+        {(pedido.status === 'Cancelado' || pedido.status === 'Reembolsado') && (
           <div className="bg-red-900/20 p-4 rounded-xl border border-red-900/50 text-center text-red-400">
             Este pedido foi cancelado e o valor foi reembolsado.
           </div>

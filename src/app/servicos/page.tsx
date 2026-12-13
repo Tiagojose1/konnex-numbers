@@ -2,7 +2,7 @@
 // src/app/servicos/page.tsx
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react'; // 🆕 Adicionado useEffect
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner'; 
@@ -14,6 +14,9 @@ import { getPrice } from '@/data/pricesByCountry';
 export default function ServicosPage() {
   const router = useRouter();
   
+  // 🆕 ESTADO PARA EVITAR O ERRO DE HIDRATION
+  const [isMounted, setIsMounted] = useState(false);
+
   const [paisAberto, setPaisAberto] = useState<string | null>('mz'); 
   const [pesquisa, setPesquisa] = useState('');
   const [aProcessar, setAProcessar] = useState<string | null>(null);
@@ -22,6 +25,11 @@ export default function ServicosPage() {
   const [servicoSelecionado, setServicoSelecionado] = useState<Service | null>(null);
   const [paisSelecionadoParaCompra, setPaisSelecionadoParaCompra] = useState<Country | null>(null);
   const [modalSaldoAberto, setModalSaldoAberto] = useState(false);
+
+  // 🆕 GARANTE QUE A PÁGINA SÓ RENDERIZA NO CLIENTE
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
 
   const togglePais = (paisId: string) => {
     setPaisAberto(paisAberto === paisId ? null : paisId);
@@ -107,7 +115,6 @@ export default function ServicosPage() {
       }),
     });
 
-    // 🆕 AQUI ESTÁ A PARTE QUE PROCURAS
     const dados = await resposta.json();
 
     if (dados.error) {
@@ -115,7 +122,7 @@ export default function ServicosPage() {
       setAProcessar(null);
     } else {
       toast.success(dados.mensagem, { id: toastId });
-      // 🆕 Redireciona imediatamente para a tabela de pedidos
+      // Redireciona imediatamente para a tabela de pedidos
       router.push('/pedidos'); 
     }
   };
@@ -128,6 +135,15 @@ export default function ServicosPage() {
     normalizeText(c.name).includes(normalizeText(pesquisa)) || 
     c.code.includes(pesquisa)
   );
+
+  // 🆕 PREVINE O ERRO DE HIDRATAÇÃO (Ecrã vermelho)
+  if (!isMounted) {
+    return (
+      <div className="min-h-screen bg-slate-900 flex justify-center items-center">
+        <p className="text-blue-500 font-medium animate-pulse">A carregar serviços...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-900 pb-24">

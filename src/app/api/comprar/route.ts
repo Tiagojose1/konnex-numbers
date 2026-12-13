@@ -1,45 +1,25 @@
 // src/app/api/comprar/route.ts
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { HeroSMS } from '@/lib/hero-sms';
+import { mapaServicos, mapaPaises } from '@/data/hero-sms-mappings'; // 🆕 Importa os dicionários completos
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
-const fivesimKey = process.env.FIVESIM_API_KEY?.trim();
-
-const mapaServicos: Record<string, string> = {
-  'WhatsApp': 'whatsapp',
-  'Telegram': 'telegram',
-  'Instagram & Threads': 'instagram',
-  'Insta connect': 'instagram',
-  'Facebook': 'facebook',
-  'Google / Gmail / YouTube': 'google',
-  'Google': 'google',
-  'YouTube': 'youtube',
-  'TikTok / Douyin': 'tiktok',
-  'X (Twitter)': 'twitter',
-  'Twitter': 'twitter'
-};
-
-const mapaPaises: Record<string, string> = { 
-  'Moçambique': 'mozambique', 
-  'Brasil': 'brazil', 
-  'Portugal': 'portugal',
-  'África do Sul': 'southafrica',
-  'Estados Unidos': 'usa',
-  'Holanda': 'netherlands',
-  'Reino Unido': 'england',
-  'Alemanha': 'germany',
-  'França': 'france'
-};
+// 🆕 Função para remover acentos e deixar tudo minúsculo (Evita erros de digitação)
+function normalizar(texto: string) {
+  if (!texto) return '';
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+}
 
 export async function POST(request: Request) {
   try {
-    const { userId, servico, pais, preco, isCustom } = await request.json();
+    const { userId, servico, pais, preco } = await request.json();
 
-    // 1. Rate Limiting (1 Minuto)
+    // 1. Rate Limiting
     const umMinutoAtras = new Date(Date.now() - 60000).toISOString();
     const { data: ultimoPedido } = await supabaseAdmin
       .from('orders').select('id').eq('user_id', userId).gte('data_criacao', umMinutoAtras).limit(1);
@@ -59,48 +39,40 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Saldo insuficiente.' }, { status: 400 });
     }
 
-    // 3. Deduzir Saldo IMEDIATAMENTE
-    const novoSaldo = saldoAtual - valorCompra;
-    await supabaseAdmin.from('profiles').update({ saldo: novoSaldo }).eq('id', userId);
+    // 3. TRADUZIR NOMES PARA CÓDIGOS DA HEROSMS (Usando a função normalizar)
+    const servicoKey = normalizar(servico);
+    const paisKey = normalizar(pais);
 
-    // 4. LÓGICA DE COMPRA (APENAS 5SIM)
+    const servicoCode = mapaServicos[servicoKey];
+    const paisId = mapaPaises[paisKey];
+
+    if (!servicoCode) {
+      return NextResponse.json({ error: `Serviço '${servico}' não suportado no momento.` }, { status: 400 });
+    }
+    if (paisId === undefined) { // ID 0 é válido, por isso testamos undefined
+      return NextResponse.json({ error: `País '${pais}' não suportado no momento.` }, { status: 400 });
+    }
+
+    // 4. Comprar na HeroSMS
     let numeroVirtual = '';
-    let idFornecedor = null;
+    let activationId = null;
 
     try {
-      const paisApi = mapaPaises[pais] || 'mozambique';
-      const servicoApi = mapaServicos[servico] || servico.toLowerCase().replace(/\s+/g, '');
-
-      if (!fivesimKey) throw new Error('Chave da 5SIM não configurada.');
-
-      const res = await fetch(`https://5sim.net/v1/user/buy/activation/${paisApi}/any/${servicoApi}`, {
-        method: 'GET',
-        headers: { 'Authorization': `Bearer ${fivesimKey}`, 'Accept': 'application/json' }
-      });
+      const heroData = await HeroSMS.getNumber(servicoCode, paisId);
       
-      const textoResposta = await res.text();
-      let data;
-
-      try {
-        data = JSON.parse(textoResposta);
-      } catch {
-        throw new Error(textoResposta);
-      }
-
-      if (!res.ok) throw new Error(data.message || data.error || 'Erro na 5SIM');
-      
-      numeroVirtual = data.phone;
-      idFornecedor = data.id.toString();
+      numeroVirtual = heroData.phoneNumber;
+      activationId = heroData.activationId;
 
     } catch (error) {
-      // 🆕 DEVOLVE O DINHEIRO APENAS SE A 5SIM FALHAR
-      await supabaseAdmin.from('profiles').update({ saldo: saldoAtual }).eq('id', userId);
-      
       const mensagemErro = error instanceof Error ? error.message : String(error);
       return NextResponse.json({ error: `Erro no fornecedor: ${mensagemErro}` }, { status: 500 });
     }
 
-    // 5. Criar Pedido na Base de Dados
+    // 5. Só debita o saldo DEPOIS de ter o número em mãos
+    const novoSaldo = saldoAtual - valorCompra;
+    await supabaseAdmin.from('profiles').update({ saldo: novoSaldo }).eq('id', userId);
+
+    // 6. Criar Pedido na Base de Dados
     const { data: pedido, error: pedidoError } = await supabaseAdmin
       .from('orders')
       .insert({
@@ -111,33 +83,29 @@ export async function POST(request: Request) {
         pais: pais,
         servico: servico,
         valor: valorCompra,
-        is_custom: isCustom || false,
-        provider_order_id: idFornecedor,
-        provider_name: '5sim'
+        provider_order_id: activationId,
+        provider_name: 'herosms'
       })
       .select().single();
 
-    // 🆕 SE DER ERRO AO GUARDAR, NÃO DEVOLVE O DINHEIRO (O NÚMERO JÁ FOI COMPRADO)
+    // 🆕 SE DER ERRO AO GUARDAR, DEVOLVE O DINHEIRO (Segurança Máxima)
     if (pedidoError) {
-      console.error('🚨 ERRO CRÍTICO AO GUARDAR PEDIDO (Mas número já comprado):', pedidoError);
+      console.error('ERRO CRÍTICO AO GUARDAR PEDIDO. A DEVOLVER SALDO:', pedidoError);
+      
+      // Devolve o dinheiro porque o pedido não ficou registado
+      await supabaseAdmin.from('profiles').update({ saldo: saldoAtual }).eq('id', userId);
+      
       return NextResponse.json({ 
-        sucesso: true, 
-        mensagem: `Número obtido via 5SIM, mas houve um erro interno no registo. O seu número é: ${numeroVirtual}`,
-        novoSaldo 
-      });
+        error: 'Ocorreu um erro interno ao registar o seu pedido. O seu saldo foi devolvido e o número não foi cobrado.' 
+      }, { status: 500 });
     }
 
-    // 6. Registar Transação (Para o Histórico do Admin)
+    // 7. Registar Transação
     await supabaseAdmin.from('transactions').insert({
       user_id: userId, tipo: 'Compra', valor: -valorCompra, metodo: servico, status: 'Aprovado'
     });
 
-    return NextResponse.json({ 
-      sucesso: true, 
-      mensagem: `Número real obtido via 5SIM!`, 
-      pedido: pedido,
-      novoSaldo: novoSaldo 
-    });
+    return NextResponse.json({ sucesso: true, mensagem: 'Número real obtido via HeroSMS!', pedido, novoSaldo });
 
   } catch (error) {
     console.error(error);

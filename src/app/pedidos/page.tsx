@@ -62,7 +62,8 @@ export default function MeusPedidosPage() {
         .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'orders', filter: `user_id=eq.${session.user.id}` },
           (payload) => {
             const pedidoAtualizado = payload.new as PedidoSupabase;
-            if (pedidoAtualizado.sms_otp === 'Sucesso') {
+            // 🆕 Atualizado para verificar 'Concluído' em vez de 'Sucesso'
+            if (pedidoAtualizado.status === 'Concluído') {
               toast.success(`SMS Recebido para ${pedidoAtualizado.numero}!`);
             }
             setPedidos((prev) => prev.map((p) => p.id === pedidoAtualizado.id ? pedidoAtualizado : p));
@@ -99,7 +100,8 @@ export default function MeusPedidosPage() {
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) return;
 
-    const res = await fetch('/api/cancelar-pedido', {
+    // 🆕 URL atualizada para /api/cancelar
+    const res = await fetch('/api/cancelar', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pedidoId, userId: session.user.id })
@@ -122,7 +124,6 @@ export default function MeusPedidosPage() {
     return 'google'; 
   };
 
-  // 🆕 Função para devolver a bandeira correta baseada no nome do país
   const getFlag = (pais: string) => {
     const p = pais.toLowerCase();
     if (p.includes('moçambique') || p.includes('mocambique')) return '🇲🇿';
@@ -133,7 +134,7 @@ export default function MeusPedidosPage() {
     if (p.includes('angola')) return '🇦🇴';
     if (p.includes('holanda')) return '🇳🇱';
     if (p.includes('reino unido')) return '🇬🇧';
-    return '🌍'; // Bandeira genérica para os restantes
+    return '🌍'; 
   };
 
   return (
@@ -171,15 +172,19 @@ export default function MeusPedidosPage() {
                 ) : (
                   pedidos.map((pedido) => {
                     
-                    const isSucesso = pedido.sms_otp === 'Sucesso' || pedido.status === 'Concluído';
-                    const isExpirado = pedido.status === 'Expirado';
+                    // 🆕 Verificação simplificada: usa o status 'Concluído'
+                    const isSucesso = pedido.status === 'Concluído';
+                    const isExpirado = pedido.status === 'Expirado' || pedido.status === 'Reembolsado';
                     const isCancelado = pedido.status === 'Cancelado';
                     const isAguardando = pedido.status === 'Aguardando';
+                    
+                    // O código pode estar em codigo_recebido ou sms_otp
+                    const codigoFinal = pedido.codigo_recebido || pedido.sms_otp;
 
                     let statusColor = 'text-yellow-500 bg-yellow-50'; 
                     let statusText = 'Aguardando';
                     if (isSucesso) { statusColor = 'text-green-600 bg-green-50'; statusText = 'Concluído'; }
-                    if (isExpirado) { statusColor = 'text-gray-600 bg-gray-100'; statusText = 'Expirado'; }
+                    if (isExpirado) { statusColor = 'text-gray-600 bg-gray-100'; statusText = 'Reembolsado'; }
                     if (isCancelado) { statusColor = 'text-red-600 bg-red-50'; statusText = 'Cancelado'; }
 
                     return (
@@ -195,11 +200,9 @@ export default function MeusPedidosPage() {
                         <td className="p-4">
                           {isSucesso ? (
                             <span className="font-mono font-bold text-lg text-green-600 bg-green-50 px-2 py-1 rounded">
-                              {pedido.codigo_recebido}
+                              {codigoFinal}
                             </span>
-                          ) : isExpirado ? (
-                            <span className="text-gray-500 text-xs">Sem sucesso</span>
-                          ) : isCancelado ? (
+                          ) : isExpirado || isCancelado ? (
                             <span className="text-red-400 text-xs">Cancelado</span>
                           ) : (
                             <span className="text-yellow-500 text-xs animate-pulse">A aguardar...</span>
@@ -208,7 +211,7 @@ export default function MeusPedidosPage() {
 
                         <td className="p-4 text-center">
                           {isSucesso ? (
-                            <button onClick={() => copiarCodigo(pedido.codigo_recebido!)} className="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold py-1.5 px-3 rounded transition-colors">
+                            <button onClick={() => copiarCodigo(codigoFinal!)} className="bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-bold py-1.5 px-3 rounded transition-colors">
                               Copiar
                             </button>
                           ) : isExpirado || isCancelado ? (
@@ -220,7 +223,6 @@ export default function MeusPedidosPage() {
                           ) : null}
                         </td>
 
-                        {/* 🆕 Coluna País usando a função getFlag */}
                         <td className="p-4 text-center text-2xl" title={pedido.pais}>
                           {getFlag(pedido.pais)}
                         </td>
