@@ -4,13 +4,18 @@ import { NumbersService } from '@/services/numbers.service';
 
 export async function POST(req: Request) {
   try {
-    const { rentalId } = await req.json();
+    // 🆕 Agora extraímos também o userId
+    const { rentalId, userId } = await req.json();
+
+    if (!rentalId || !userId) {
+      return NextResponse.json({ error: 'Dados incompletos (rentalId e userId são obrigatórios).' }, { status: 400 });
+    }
     
-    // Vai à HeroSMS ver se o SMS já chegou
-    const smsData = await NumbersService.checkSmsStatus(rentalId);
+    // 🆕 Passamos os dois argumentos que a função exige
+    const smsData = await NumbersService.checkSmsStatus(rentalId, userId);
 
     return NextResponse.json({ success: true, ...smsData });
   } catch (error: any) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+    return NextResponse.json({ error: error.message || 'Erro interno' }, { status: 400 });
   }
 }
