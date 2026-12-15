@@ -10,33 +10,30 @@ const supabaseAdmin = createClient(
 
 export async function POST(request: Request) {
   try {
-    // 🆕 Aceita tanto 'orderId' como 'pedidoId' para não quebrar o frontend
     const body = await request.json();
-    const orderId = body.orderId || body.pedidoId; 
+    const orderId = body.orderId || body.pedidoId;
     const { userId } = body;
 
     if (!orderId || !userId) {
       return NextResponse.json({ error: 'Dados incompletos.' }, { status: 400 });
     }
 
-    // 1. BUSCAR O PEDIDO (Com proteção: Só o dono do pedido pode ver)
     const { data: pedido, error } = await supabaseAdmin
       .from('orders')
       .select('*')
       .eq('id', orderId)
-      .eq('user_id', userId) // 🔒 Segurança: O pedido tem de ser deste utilizador
+      .eq('user_id', userId)
       .single();
 
     if (error || !pedido) {
       return NextResponse.json({ error: 'Pedido não encontrado ou acesso negado.' }, { status: 404 });
     }
 
-    // Se já tiver o SMS, já foi cancelado, ou já expirou, devolve o estado logo
     if (pedido.status !== 'Aguardando' || (pedido.sms_otp && pedido.sms_otp !== 'Pendente')) {
-      return NextResponse.json({ 
-        success: true, 
-        codigo: pedido.sms_otp === 'Pendente' ? null : pedido.sms_otp, 
-        status: pedido.status 
+      return NextResponse.json({
+        success: true,
+        codigo: pedido.sms_otp === 'Pendente' ? null : pedido.sms_otp,
+        status: pedido.status
       });
     }
 
@@ -44,14 +41,14 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'ID de ativação inválido.' }, { status: 400 });
     }
 
-    // 🕒 VERIFICAÇÃO DE TEMPO (Reembolso Automático após 15 minutos)
+    // Verificação de tempo — reembolso automático após 15 minutos
     const dataCriacao = new Date(pedido.data_criacao).getTime();
     const agora = new Date().getTime();
     const minutosPassados = (agora - dataCriacao) / 1000 / 60;
 
     if (minutosPassados > 15) {
       console.log(`Pedido ${orderId} expirou (15 min). A processar reembolso automático...`);
-      
+
       try {
         await HeroSMS.cancelNumber(pedido.provider_order_id);
       } catch (e) {
@@ -61,17 +58,26 @@ export async function POST(request: Request) {
       // Devolver saldo ao utilizador
       const { data: profile } = await supabaseAdmin.from('profiles').select('saldo').eq('id', userId).single();
       if (profile) {
-        await supabaseAdmin.from('profiles')
-          .update({ saldo: parseFloat(profile.saldo) + parseFloat(pedido.valor) })
+        const saldoAtual = parseFloat(profile.saldo) || 0;
+        const valorReembolso = parseFloat(pedido.valor) || 0;
+
+        const { error: updErr } = await supabaseAdmin.from('profiles')
+          .update({ saldo: saldoAtual + valorReembolso })
           .eq('id', userId);
+        if (updErr) console.error('ERRO ao devolver saldo (auto):', updErr);
       }
 
-      // Registar o reembolso no histórico
-      await supabaseAdmin.from('transactions').insert({
-        user_id: userId, tipo: 'Reembolso', valor: pedido.valor, metodo: pedido.servico, status: 'Aprovado'
+      // Transação (com data_criacao)
+      const { error: txErr } = await supabaseAdmin.from('transactions').insert({
+        user_id: userId,
+        tipo: 'Reembolso',
+        valor: pedido.valor,
+        metodo: pedido.servico,
+        status: 'Aprovado',
+        data_criacao: new Date().toISOString()
       });
+      if (txErr) console.error('ERRO transação reembolso (auto):', txErr);
 
-      // Atualizar pedido
       await supabaseAdmin.from('orders')
         .update({ status: 'Reembolsado', sms_otp: 'Tempo Esgotado' })
         .eq('id', orderId);
@@ -79,29 +85,27 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: false, status: 'Reembolsado', message: 'O tempo expirou. O seu saldo foi devolvido.' });
     }
 
-    // 2. SE AINDA ESTIVER DENTRO DO TEMPO, VERIFICA NA HEROSMS
+    // Ainda dentro do tempo — verifica na HeroSMS
     const smsData = await HeroSMS.getSmsCode(pedido.provider_order_id);
 
     if (smsData.status === 'OK' && smsData.smsCode) {
-      // O código chegou! Atualiza o pedido
       await supabaseAdmin.from('orders')
-        .update({ 
-          sms_otp: smsData.smsCode, 
+        .update({
+          sms_otp: smsData.smsCode,
           status: 'Concluído',
-          codigo_recebido: smsData.smsCode // Atualiza a coluna antiga também por precaução
+          codigo_recebido: smsData.smsCode
         })
         .eq('id', orderId);
-        
-      try { 
-        await HeroSMS.finishActivation(pedido.provider_order_id); 
+
+      try {
+        await HeroSMS.finishActivation(pedido.provider_order_id);
       } catch (e) {
         console.error('Erro ao finalizar ativação na HeroSMS:', e);
       }
-      
+
       return NextResponse.json({ success: true, codigo: smsData.smsCode, status: 'Recebido' });
     }
 
-    // Ainda a aguardar o SMS
     return NextResponse.json({ success: false, codigo: null, status: 'Aguardando', message: 'O SMS ainda não chegou.' });
 
   } catch (error) {

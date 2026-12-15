@@ -2,14 +2,13 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { HeroSMS } from '@/lib/hero-sms';
-import { mapaServicos, mapaPaises } from '@/data/hero-sms-mappings'; // 🆕 Importa os dicionários completos
+import { mapaServicos, mapaPaises } from '@/data/hero-sms-mappings';
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
-// 🆕 Função para remover acentos e deixar tudo minúsculo (Evita erros de digitação)
 function normalizar(texto: string) {
   if (!texto) return '';
   return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
@@ -39,7 +38,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Saldo insuficiente.' }, { status: 400 });
     }
 
-    // 3. TRADUZIR NOMES PARA CÓDIGOS DA HEROSMS (Usando a função normalizar)
+    // 3. Traduzir nomes
     const servicoKey = normalizar(servico);
     const paisKey = normalizar(pais);
 
@@ -49,7 +48,7 @@ export async function POST(request: Request) {
     if (!servicoCode) {
       return NextResponse.json({ error: `Serviço '${servico}' não suportado no momento.` }, { status: 400 });
     }
-    if (paisId === undefined) { // ID 0 é válido, por isso testamos undefined
+    if (paisId === undefined) {
       return NextResponse.json({ error: `País '${pais}' não suportado no momento.` }, { status: 400 });
     }
 
@@ -59,20 +58,18 @@ export async function POST(request: Request) {
 
     try {
       const heroData = await HeroSMS.getNumber(servicoCode, paisId);
-      
       numeroVirtual = heroData.phoneNumber;
       activationId = heroData.activationId;
-
     } catch (error) {
       const mensagemErro = error instanceof Error ? error.message : String(error);
       return NextResponse.json({ error: `Erro no fornecedor: ${mensagemErro}` }, { status: 500 });
     }
 
-    // 5. Só debita o saldo DEPOIS de ter o número em mãos
+    // 5. Debitar saldo
     const novoSaldo = saldoAtual - valorCompra;
     await supabaseAdmin.from('profiles').update({ saldo: novoSaldo }).eq('id', userId);
 
-    // 6. Criar Pedido na Base de Dados
+    // 6. Criar pedido
     const { data: pedido, error: pedidoError } = await supabaseAdmin
       .from('orders')
       .insert({
@@ -88,22 +85,24 @@ export async function POST(request: Request) {
       })
       .select().single();
 
-    // 🆕 SE DER ERRO AO GUARDAR, DEVOLVE O DINHEIRO (Segurança Máxima)
     if (pedidoError) {
       console.error('ERRO CRÍTICO AO GUARDAR PEDIDO. A DEVOLVER SALDO:', pedidoError);
-      
-      // Devolve o dinheiro porque o pedido não ficou registado
       await supabaseAdmin.from('profiles').update({ saldo: saldoAtual }).eq('id', userId);
-      
-      return NextResponse.json({ 
-        error: 'Ocorreu um erro interno ao registar o seu pedido. O seu saldo foi devolvido e o número não foi cobrado.' 
+      return NextResponse.json({
+        error: 'Ocorreu um erro interno ao registar o seu pedido. O seu saldo foi devolvido e o número não foi cobrado.'
       }, { status: 500 });
     }
 
-    // 7. Registar Transação
-    await supabaseAdmin.from('transactions').insert({
-      user_id: userId, tipo: 'Compra', valor: -valorCompra, metodo: servico, status: 'Aprovado'
+    // 7. Registar Transação (com data_criacao + verificação)
+    const { error: txError } = await supabaseAdmin.from('transactions').insert({
+      user_id: userId,
+      tipo: 'Compra',
+      valor: -valorCompra,
+      metodo: servico,
+      status: 'Aprovado',
+      data_criacao: new Date().toISOString() // 🆕 obrigatório na BD
     });
+    if (txError) console.error('ERRO transação compra:', txError);
 
     return NextResponse.json({ sucesso: true, mensagem: 'Número real obtido via HeroSMS!', pedido, novoSaldo });
 

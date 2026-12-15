@@ -45,7 +45,6 @@ export async function GET(request: Request) {
 
       if (saldoAtual >= precoRenovacao) {
         try {
-          // CONVERTER DIAS PARA HORAS (API VirtualSMS usa horas)
           const durationHours = (Number(rental.plan_days) * 24) as RentalDuration;
           await VirtualSMS.extendRental(rentalExternalId, durationHours);
 
@@ -56,9 +55,16 @@ export async function GET(request: Request) {
 
           await supabaseAdmin.from('rentals').update({ expires_at: novaData.toISOString() }).eq('id', rental.id);
 
-          await supabaseAdmin.from('transactions').insert({
-            user_id: rental.user_id, tipo: 'Renovação Automática', valor: -precoRenovacao, metodo: rental.service, status: 'Aprovado'
+          // Transação (com data_criacao)
+          const { error: txErr } = await supabaseAdmin.from('transactions').insert({
+            user_id: rental.user_id,
+            tipo: 'Renovação Automática',
+            valor: -precoRenovacao,
+            metodo: rental.service,
+            status: 'Aprovado',
+            data_criacao: new Date().toISOString()
           });
+          if (txErr) console.error('ERRO transação renovação:', txErr);
 
           renovados++;
         } catch (error) {
