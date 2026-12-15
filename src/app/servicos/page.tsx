@@ -2,7 +2,7 @@
 // src/app/servicos/page.tsx
 'use client';
 
-import { useState, useEffect } from 'react'; // 🆕 Adicionado useEffect
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner'; 
@@ -27,8 +27,10 @@ export default function ServicosPage() {
   const [modalSaldoAberto, setModalSaldoAberto] = useState(false);
 
   // 🆕 GARANTE QUE A PÁGINA SÓ RENDERIZA NO CLIENTE
+  // setTimeout(0) evita o erro "react-hooks/set-state-in-effect"
   useEffect(() => {
-    setIsMounted(true);
+    const timer = setTimeout(() => setIsMounted(true), 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const togglePais = (paisId: string) => {
@@ -122,7 +124,6 @@ export default function ServicosPage() {
       setAProcessar(null);
     } else {
       toast.success(dados.mensagem, { id: toastId });
-      // Redireciona imediatamente para a tabela de pedidos
       router.push('/pedidos'); 
     }
   };

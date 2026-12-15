@@ -16,7 +16,7 @@ function normalizar(texto: string) {
 
 export async function POST(request: Request) {
   try {
-    const { userId, servico, pais, preco } = await request.json();
+    const { userId, servico, pais, preco, isCustom } = await request.json();
 
     // 1. Rate Limiting
     const umMinutoAtras = new Date(Date.now() - 60000).toISOString();
@@ -81,7 +81,8 @@ export async function POST(request: Request) {
         servico: servico,
         valor: valorCompra,
         provider_order_id: activationId,
-        provider_name: 'herosms'
+        provider_name: 'herosms',
+        is_custom: !!isCustom
       })
       .select().single();
 
@@ -100,7 +101,7 @@ export async function POST(request: Request) {
       valor: -valorCompra,
       metodo: servico,
       status: 'Aprovado',
-      data_criacao: new Date().toISOString() // 🆕 obrigatório na BD
+      data_criacao: new Date().toISOString()
     });
     if (txError) console.error('ERRO transação compra:', txError);
 
