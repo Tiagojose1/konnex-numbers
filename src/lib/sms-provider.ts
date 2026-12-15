@@ -1,14 +1,17 @@
 // src/lib/sms-provider.ts
 import { HeroSMS } from './hero-sms';
-import { VirtualSMSProvider } from './virtualsms';
+import { VirtualSMSProvider, RentalDuration } from './virtualsms';
 import { countries } from '@/data/countries';
 import { mapaServicos, mapaPaises } from '@/data/hero-sms-mappings';
 
-/**
- * Obtém o código ISO de 2 letras (ex: 'MZ') a partir do nome do país.
- */
+function normalizar(texto: string): string {
+  if (!texto) return '';
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+}
+
 function getCountryISO(name: string): string | null {
-  const country = countries.find(c => c.name.toLowerCase() === name.toLowerCase());
+  const n = normalizar(name);
+  const country = countries.find(c => normalizar(c.name) === n);
   return country ? country.id.toUpperCase() : null;
 }
 
@@ -17,10 +20,10 @@ export const SMS = {
   // NÚMEROS DEScartáveis (HeroSMS)
   // ==========================================
   async getDisposableNumber(serviceName: string, countryName: string) {
-    const serviceCode = mapaServicos[serviceName.toLowerCase()];
+    const serviceCode = mapaServicos[normalizar(serviceName)];
     if (!serviceCode) throw new Error(`Serviço "${serviceName}" não mapeado.`);
 
-    const paisId = mapaPaises[countryName.toLowerCase()];
+    const paisId = mapaPaises[normalizar(countryName)];
     if (!paisId) throw new Error(`País "${countryName}" não mapeado.`);
 
     return await HeroSMS.getNumber(serviceCode, paisId);
@@ -30,18 +33,19 @@ export const SMS = {
   // NÚMEROS PERMANENTES (VirtualSMS)
   // ==========================================
   async rentPermanentNumber(serviceName: string, countryName: string, durationDays: number) {
-    const serviceCode = mapaServicos[serviceName.toLowerCase()];
+    const serviceCode = mapaServicos[normalizar(serviceName)];
     if (!serviceCode) throw new Error(`Serviço "${serviceName}" não mapeado.`);
 
     const countryISO = getCountryISO(countryName);
     if (!countryISO) throw new Error(`País "${countryName}" não encontrado.`);
 
-    const durationHours = durationDays * 24;
+    // A API VirtualSMS recebe horas; convertemos dias → horas com cast para o tipo literal
+    const durationHours = (durationDays * 24) as RentalDuration;
     return await VirtualSMSProvider.createRental(serviceCode, countryISO, durationHours);
   },
 
   async extendPermanentNumber(activationId: string, durationDays: number) {
-    const durationHours = durationDays * 24;
+    const durationHours = (durationDays * 24) as RentalDuration;
     return await VirtualSMSProvider.extendRental(activationId, durationHours);
   },
 
