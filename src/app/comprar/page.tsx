@@ -1,13 +1,22 @@
 // src/app/comprar/page.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { supabase } from '@/lib/supabase';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { getPrice } from '@/data/pricesByCountry';
-import { getCountry } from '@/data/countries';
+
+// Mapa de países do formulário para os IDs do sistema (constante fora do componente)
+const mapaPaises: Record<string, string> = {
+  'Moçambique': 'mz',
+  'Brasil': 'br',
+  'Portugal': 'pt',
+  'África do Sul': 'za',
+  'Estados Unidos': 'us',
+  'Holanda': 'nl'
+};
 
 export default function ComprarNumeroPage() {
   const router = useRouter();
@@ -15,25 +24,11 @@ export default function ComprarNumeroPage() {
   const [loading, setLoading] = useState(false);
   const [servico, setServico] = useState('WhatsApp');
   const [paisNome, setPaisNome] = useState('Moçambique'); 
-  
-  // 🆕 Estados para os preços reais
-  const [precoAtual, setPrecoAtual] = useState(3.20);
-  
-  // Mapeamento de países do formulário para os IDs do sistema
-  const mapaPaises: Record<string, string> = {
-    'Moçambique': 'mz',
-    'Brasil': 'br',
-    'Portugal': 'pt',
-    'África do Sul': 'za',
-    'Estados Unidos': 'us',
-    'Holanda': 'nl'
-  };
 
-  // 🆕 Atualiza o preço sempre que o serviço ou o país muda
-  useEffect(() => {
+  // Preço derivado de (servico + paisNome) — useMemo em vez de useEffect+setState
+  const precoAtual = useMemo(() => {
     const paisId = mapaPaises[paisNome] || 'mz';
-    
-    // O 'servico' no select tem de corresponder ao ID do ficheiro services.ts
+
     let servicoId = servico.toLowerCase().replace(' ', '');
     if (servico === 'Instagram') servicoId = 'instagram';
     if (servico === 'WhatsApp') servicoId = 'whatsapp';
@@ -41,9 +36,7 @@ export default function ComprarNumeroPage() {
     if (servico === 'Facebook') servicoId = 'facebook';
 
     const precoInfo = getPrice(servicoId, paisId, 'random');
-    if (precoInfo) {
-      setPrecoAtual(precoInfo.price || 2.50);
-    }
+    return precoInfo?.price || 2.50;
   }, [servico, paisNome]);
 
   // Verificar sessão ao entrar
@@ -65,7 +58,7 @@ export default function ComprarNumeroPage() {
         return;
       }
 
-      // 🆕 1. Verificar se o e-mail está confirmado (segurança extra)
+      // 1. Verificar se o e-mail está confirmado
       const { data: { user } } = await supabase.auth.getUser();
       if (!user?.email_confirmed_at) {
         toast.error('Por favor, confirme o seu e-mail antes de comprar.');
@@ -87,7 +80,7 @@ export default function ComprarNumeroPage() {
         return;
       }
 
-      // 3. Chamar a TUA API de compra real
+      // 3. Chamar a API de compra real
       const resposta = await fetch('/api/comprar', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -96,7 +89,7 @@ export default function ComprarNumeroPage() {
           servico: servico,
           pais: paisNome,
           preco: precoAtual,
-          isCustom: false // Número normal
+          isCustom: false
         }),
       });
 
@@ -157,7 +150,6 @@ export default function ComprarNumeroPage() {
             </select>
           </div>
 
-          {/* 🆕 Mostra o preço calculado dinamicamente */}
           <div className="bg-slate-900 rounded-lg p-4 flex justify-between items-center border border-slate-700">
             <span className="text-slate-400 text-sm">Custo do número:</span>
             <span className="text-yellow-400 font-bold text-xl">$ {precoAtual.toFixed(2)}</span>
