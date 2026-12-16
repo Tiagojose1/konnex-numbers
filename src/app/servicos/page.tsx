@@ -369,17 +369,6 @@ export default function ServicosPage() {
                 </div>
                 <span className="text-yellow-300 font-bold">$ {getPrice(servicoSelecionado.id, paisSelecionadoParaCompra.id, 'custom')?.price?.toFixed(2)}</span>
               </button>
-
-              <button
-                onClick={() => handleCustomClick('personalizado')}
-                className="w-full bg-slate-700 hover:bg-slate-600 text-white p-4 rounded-xl flex justify-between items-center transition-colors border border-blue-500"
-              >
-                <div className="text-left">
-                  <span className="block font-bold">Número Personalizado</span>
-                  <span className="text-xs text-slate-400">Escolha País + DDD antes de comprar</span>
-                </div>
-                <span className="text-yellow-400 font-bold">$ {getPrice(servicoSelecionado.id, paisSelecionadoParaCompra.id, 'custom')?.price?.toFixed(2)}</span>
-              </button>
             </div>
 
             <button onClick={() => setModalAberto(false)} className="w-full text-center text-slate-400 mt-6 text-sm hover:text-white">Cancelar</button>
