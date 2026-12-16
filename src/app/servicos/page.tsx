@@ -14,7 +14,6 @@ import { getPrice } from '@/data/pricesByCountry';
 export default function ServicosPage() {
   const router = useRouter();
   
-  // 🆕 ESTADO PARA EVITAR O ERRO DE HIDRATION
   const [isMounted, setIsMounted] = useState(false);
 
   const [paisAberto, setPaisAberto] = useState<string | null>('mz'); 
@@ -26,8 +25,11 @@ export default function ServicosPage() {
   const [paisSelecionadoParaCompra, setPaisSelecionadoParaCompra] = useState<Country | null>(null);
   const [modalSaldoAberto, setModalSaldoAberto] = useState(false);
 
-  // 🆕 GARANTE QUE A PÁGINA SÓ RENDERIZA NO CLIENTE
-  // setTimeout(0) evita o erro "react-hooks/set-state-in-effect"
+  // 🆕 ESTADOS DO FLUXO VIP (escolha do DDD)
+  const [modalDDDAberto, setModalDDDAberto] = useState(false);
+  const [dddSelecionadoVIP, setDddSelecionadoVIP] = useState<string | null>(null);
+  const [pesquisaDDDVIP, setPesquisaDDDVIP] = useState('');
+
   useEffect(() => {
     const timer = setTimeout(() => setIsMounted(true), 0);
     return () => clearTimeout(timer);
@@ -43,9 +45,35 @@ export default function ServicosPage() {
     setServicoSelecionado(servico);
     setPaisSelecionadoParaCompra(paisInfo);
     setModalAberto(true);
+    setDddSelecionadoVIP(null);
+    setPesquisaDDDVIP('');
   };
 
-  const efetuarCompra = async (isCustom: boolean) => {
+  // 🆕 CLIQUE EM "NÚMERO VIP" → abre modal do DDD (não compra ainda)
+  const handleVIPClick = () => {
+    const ddis = paisSelecionadoParaCompra?.ddis;
+    if (!ddis || ddis.length === 0) {
+      setModalAberto(false);
+      efetuarCompra(true, null);
+      return;
+    }
+    setModalAberto(false);
+    setModalDDDAberto(true);
+    setDddSelecionadoVIP(null);
+    setPesquisaDDDVIP('');
+  };
+
+  // 🆕 CONFIRMA O DDD → agora sim compra
+  const confirmarDDD = async () => {
+    if (!dddSelecionadoVIP) {
+      toast.error('Selecione um DDD.');
+      return;
+    }
+    setModalDDDAberto(false);
+    await efetuarCompra(true, dddSelecionadoVIP);
+  };
+
+  const efetuarCompra = async (isCustom: boolean, dddPref: string | null = null) => {
     if (!servicoSelecionado || !paisSelecionadoParaCompra) return;
     setAProcessar(servicoSelecionado.id);
 
@@ -76,7 +104,6 @@ export default function ServicosPage() {
     if (!user?.email_confirmed_at) {
       toast.error('Por favor, confirme o seu e-mail antes de fazer uma compra. Verifique a sua caixa de entrada.');
       setAProcessar(null);
-      setModalAberto(false);
       return;
     }
 
@@ -102,29 +129,36 @@ export default function ServicosPage() {
       return;
     }
 
-    setModalAberto(false);
     const toastId = toast.loading("A processar o seu pedido...");
 
-    const resposta = await fetch('/api/comprar', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        userId: session.user.id,
-        servico: servicoSelecionado.name,
-        pais: paisSelecionadoParaCompra.name,
-        preco: precoEmUSD,
-        isCustom: isCustom 
-      }),
-    });
+    // 🆕 try/catch/finally — protege contra falhas de rede e JSON inválido
+    try {
+      const resposta = await fetch('/api/comprar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          userId: session.user.id,
+          servico: servicoSelecionado.name,
+          pais: paisSelecionadoParaCompra.name,
+          preco: precoEmUSD,
+          isCustom: isCustom,
+          ddd: dddPref || null
+        }),
+      });
 
-    const dados = await resposta.json();
+      const dados = await resposta.json();
 
-    if (dados.error) {
-      toast.error(`Erro: ${dados.error}`, { id: toastId });
+      if (dados.error) {
+        toast.error(`Erro: ${dados.error}`, { id: toastId });
+      } else {
+        toast.success(dados.mensagem, { id: toastId });
+        router.push('/pedidos'); 
+      }
+    } catch (err) {
+      console.error('Erro na compra:', err);
+      toast.error('Não foi possível contactar o servidor. Tente novamente.', { id: toastId });
+    } finally {
       setAProcessar(null);
-    } else {
-      toast.success(dados.mensagem, { id: toastId });
-      router.push('/pedidos'); 
     }
   };
 
@@ -137,7 +171,10 @@ export default function ServicosPage() {
     c.code.includes(pesquisa)
   );
 
-  // 🆕 PREVINE O ERRO DE HIDRATAÇÃO (Ecrã vermelho)
+  const ddisFiltradosVIP = (paisSelecionadoParaCompra?.ddis || []).filter(
+    (d) => d.includes(pesquisaDDDVIP)
+  );
+
   if (!isMounted) {
     return (
       <div className="min-h-screen bg-slate-900 flex justify-center items-center">
@@ -274,7 +311,7 @@ export default function ServicosPage() {
             <p className="text-slate-400 text-sm text-center mb-6">{servicoSelecionado.name} - {paisSelecionadoParaCompra.name}</p>
             
             <div className="space-y-3">
-              <button onClick={() => efetuarCompra(false)} className="w-full bg-slate-700 hover:bg-slate-600 text-white p-4 rounded-xl flex justify-between items-center transition-colors border border-slate-600">
+              <button onClick={() => { setModalAberto(false); efetuarCompra(false, null); }} className="w-full bg-slate-700 hover:bg-slate-600 text-white p-4 rounded-xl flex justify-between items-center transition-colors border border-slate-600">
                 <div className="text-left">
                   <span className="block font-bold">Número Normal</span>
                   <span className="text-xs text-slate-400">Gerado pelo sistema</span>
@@ -282,16 +319,81 @@ export default function ServicosPage() {
                 <span className="text-yellow-400 font-bold">$ {getPrice(servicoSelecionado.id, paisSelecionadoParaCompra.id, 'random')?.price?.toFixed(2)}</span>
               </button>
 
-              <button onClick={() => efetuarCompra(true)} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white p-4 rounded-xl flex justify-between items-center transition-colors shadow-lg border border-purple-500">
+              <button onClick={handleVIPClick} className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white p-4 rounded-xl flex justify-between items-center transition-colors shadow-lg border border-purple-500">
                 <div className="text-left">
                   <span className="block font-bold">Número VIP</span>
-                  <span className="text-xs text-purple-200">Escolha os dígitos finais</span>
+                  <span className="text-xs text-purple-200">Escolha o DDD</span>
                 </div>
                 <span className="text-yellow-300 font-bold">$ {getPrice(servicoSelecionado.id, paisSelecionadoParaCompra.id, 'custom')?.price?.toFixed(2)}</span>
               </button>
             </div>
 
             <button onClick={() => setModalAberto(false)} className="w-full text-center text-slate-400 mt-6 text-sm hover:text-white">Cancelar</button>
+          </div>
+        </div>
+      )}
+
+      {/* 🆕 MODAL VIP: ESCOLHA DO DDD */}
+      {modalDDDAberto && servicoSelecionado && paisSelecionadoParaCompra && (
+        <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[100]">
+          <div className="bg-slate-800 w-full max-w-md rounded-2xl p-6 border border-purple-500/50 shadow-2xl">
+            <h3 className="text-xl font-bold text-white text-center mb-1">Escolha o DDD</h3>
+            <p className="text-slate-400 text-sm text-center mb-4">
+              {servicoSelecionado.name} · {paisSelecionadoParaCompra.name}
+            </p>
+
+            <div className="relative mb-4">
+              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">🔍</span>
+              <input
+                type="text"
+                placeholder="Buscar DDD (ex.: 84, 82)"
+                value={pesquisaDDDVIP}
+                onChange={(e) => setPesquisaDDDVIP(e.target.value)}
+                className="w-full bg-slate-900 text-white border border-slate-700 rounded-lg py-2.5 pl-10 pr-4 outline-none focus:border-purple-500 text-sm"
+              />
+            </div>
+
+            <div className="max-h-[40vh] overflow-y-auto mb-4">
+              {ddisFiltradosVIP.length > 0 ? (
+                <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                  {ddisFiltradosVIP.map((ddd) => (
+                    <button
+                      key={ddd}
+                      onClick={() => setDddSelecionadoVIP(ddd)}
+                      className={`p-3 rounded-lg border transition-all ${dddSelecionadoVIP === ddd ? 'bg-purple-600 border-purple-500 text-white shadow-lg' : 'bg-slate-900 border-slate-700 text-slate-300 hover:border-purple-500'}`}
+                    >
+                      <span className="font-bold text-base">{ddd}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-slate-400 text-center py-4">
+                  Nenhum DDD encontrado com &quot;{pesquisaDDDVIP}&quot;.
+                </p>
+              )}
+            </div>
+
+            <div className="bg-yellow-500/10 border border-yellow-500/30 p-3 rounded-lg flex items-start gap-2 mb-4">
+              <span className="text-yellow-400">⚠️</span>
+              <p className="text-[11px] text-yellow-300 leading-tight">
+                O DDD é uma preferência. O fornecedor pode entregar um número de outra região se o DDD escolhido não tiver stock.
+              </p>
+            </div>
+
+            <button
+              onClick={confirmarDDD}
+              disabled={!dddSelecionadoVIP}
+              className={`w-full font-bold py-3 rounded-xl transition-all text-sm ${!dddSelecionadoVIP ? 'bg-slate-600 text-slate-400 cursor-not-allowed' : 'bg-gradient-to-r from-purple-600 to-blue-600 text-white hover:opacity-90'}`}
+            >
+              {dddSelecionadoVIP ? `Obter Número (DDD ${dddSelecionadoVIP})` : 'Selecione um DDD'}
+            </button>
+
+            <button
+              onClick={() => { setModalDDDAberto(false); setModalAberto(true); }}
+              className="w-full text-center text-slate-400 mt-3 text-sm hover:text-white"
+            >
+              Voltar
+            </button>
           </div>
         </div>
       )}
