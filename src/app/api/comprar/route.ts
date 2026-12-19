@@ -3,7 +3,9 @@ import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { HeroSMS } from '@/lib/hero-sms';
 import { mapaServicos, mapaPaises } from '@/data/hero-sms-mappings';
-import { countries } from '@/data/countries';
+import { countries, Country } from '@/data/countries';
+
+export const maxDuration = 60;
 
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -12,28 +14,127 @@ const supabaseAdmin = createClient(
 
 function normalizar(texto: string) {
   if (!texto) return '';
-  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 }
 
 function apenasDigitos(texto: string) {
   return (texto || '').replace(/\D/g, '');
 }
 
-async function tentarCancelarHeroSMS(activationId: string | null) {
-  if (!activationId) return;
+async function tentarCancelarHeroSMS(activationId: string | number | null | undefined) {
+  if (activationId === null || activationId === undefined || activationId === '') return;
+  const id = String(activationId);
+
   try {
-    const heroAny = HeroSMS as unknown as {
-      cancelNumber?: (id: string) => Promise<unknown>;
-      cancel?: (id: string) => Promise<unknown>;
-    };
-    if (typeof heroAny.cancelNumber === 'function') {
-      await heroAny.cancelNumber(activationId);
-    } else if (typeof heroAny.cancel === 'function') {
-      await heroAny.cancel(activationId);
+    const heroAny = HeroSMS as unknown as Record<string, unknown>;
+    const metodos = ['cancelNumber', 'cancel', 'cancelActivation', 'setStatus'];
+
+    for (const metodo of metodos) {
+      const fn = heroAny[metodo];
+      if (typeof fn === 'function') {
+        if (metodo === 'setStatus') {
+          // 8 = cancelar na SMS-Activate / HeroSMS
+          await (fn as (a: string, b: number) => Promise<unknown>)(id, 8);
+        } else {
+          await (fn as (a: string) => Promise<unknown>)(id);
+        }
+        return;
+      }
     }
   } catch (e) {
     console.warn('Não foi possível cancelar ativação HeroSMS:', e);
   }
+}
+
+function resolverPais(paisName: string, paisIdBody?: string, paisCode?: string): Country | undefined {
+  const idNorm = normalizar(String(paisIdBody || ''));
+  const nameNorm = normalizar(paisName || '');
+  const codeDigits = apenasDigitos(String(paisCode || ''));
+
+  // 1. Por ID (mais fiável, resolve países com código partilhado: +1, +7, +44, etc.)
+  if (idNorm) {
+    const porId = countries.find((c) => normalizar(c.id) === idNorm);
+    if (porId) return porId;
+  }
+
+  // 2. Por nome
+  if (nameNorm) {
+    const porNome = countries.find((c) => normalizar(c.name) === nameNorm);
+    if (porNome) return porNome;
+  }
+
+  // 3. Por código (fallback)
+  if (codeDigits) {
+    const porCodigo = countries.find((c) => apenasDigitos(c.code) === codeDigits);
+    if (porCodigo) return porCodigo;
+  }
+
+  return undefined;
+}
+
+function separarNumero(numeroVirtual: string, countryDigits: string) {
+  let digits = apenasDigitos(numeroVirtual);
+
+  // Remove prefixo internacional 00 (ex.: 0055...)
+  if (digits.startsWith('00')) {
+    digits = digits.slice(2);
+  }
+
+  // Evita cortar o código do país quando ele tem 1 dígito (+1, +7) e o número nacional
+  // também começa por esse dígito. Para +1/+7, o número internacional completo tem 11 dígitos.
+  const pareceIncluirCodigoPais =
+    !!countryDigits &&
+    digits.startsWith(countryDigits) &&
+    (countryDigits.length >= 2 || digits.length >= 11);
+
+  if (pareceIncluirCodigoPais) {
+    return {
+      digits,
+      national: digits.slice(countryDigits.length),
+      tinhaCodigoPais: true,
+    };
+  }
+
+  return {
+    digits,
+    national: digits,
+    tinhaCodigoPais: false,
+  };
+}
+
+function numeroBateDDD(national: string, ddd: string) {
+  const dddLimpo = apenasDigitos(ddd);
+  const nationalLimpo = apenasDigitos(national);
+
+  if (!dddLimpo) return true;
+
+  // Caso normal: nacional começa exatamente pelo DDD (11..., 82..., 261..., 5...)
+  if (nationalLimpo.startsWith(dddLimpo)) return true;
+
+  // Caso venha com zero à frente (trunk prefix) e o DDD não comece por zero
+  if (nationalLimpo.startsWith('0') && !dddLimpo.startsWith('0')) {
+    if (nationalLimpo.replace(/^0+/, '').startsWith(dddLimpo)) return true;
+  }
+
+  // Caso o DDD em countries.ts tenha zero à frente (ex.: '05') e venha sem zero
+  if (dddLimpo.startsWith('0')) {
+    if (nationalLimpo.startsWith(dddLimpo.replace(/^0+/, ''))) return true;
+  }
+
+  return false;
+}
+
+function montarNumeroFinal(national: string, countryDigits: string, ddd?: string | null) {
+  let nac = apenasDigitos(national);
+  const dddLimpo = ddd ? apenasDigitos(ddd) : '';
+
+  // Remove apenas zero de tronco quando o DDD não começa por zero.
+  // Países como Congo (+242 05...) precisam de manter o zero.
+  if (nac.startsWith('0') && !dddLimpo.startsWith('0')) {
+    nac = nac.replace(/^0+/, '');
+  }
+
+  return `${countryDigits}${nac}`;
 }
 
 export async function POST(request: Request) {
@@ -62,7 +163,7 @@ export async function POST(request: Request) {
     const servicoKey = normalizar(servico);
     const paisKey = normalizar(pais);
 
-    // 1. IDEMPOTÊNCIA / RECUPERAÇÃO DE PEDIDO RECENTE (evita cobrar duas vezes quando dá erro/timeout)
+    // 1. IDEMPOTÊNCIA / RECUPERAÇÃO DE PEDIDO RECENTE
     const doisMinutosAtras = new Date(Date.now() - 120000).toISOString();
     const { data: pedidosRecentes } = await supabaseAdmin
       .from('orders')
@@ -91,7 +192,9 @@ export async function POST(request: Request) {
           pedido: pedidoRecente,
           numero: pedidoRecente.numero,
           numeroFormatado: pedidoRecente.numero
-            ? (String(pedidoRecente.numero).startsWith('+') ? pedidoRecente.numero : `+${pedidoRecente.numero}`)
+            ? (String(pedidoRecente.numero).startsWith('+')
+                ? pedidoRecente.numero
+                : `+${pedidoRecente.numero}`)
             : pedidoRecente.numero,
           novoSaldo: parseFloat(profileAtual?.saldo) || 0,
         });
@@ -103,7 +206,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Verificar Saldo
+    // 2. Verificar saldo
     const { data: profile } = await supabaseAdmin
       .from('profiles')
       .select('saldo')
@@ -121,27 +224,49 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Saldo insuficiente.' }, { status: 400 });
     }
 
-    // 3. Traduzir nomes
+    // 3. Resolver país selecionado (funciona para TODOS os países)
+    const countryInfo = resolverPais(pais, paisIdBody, paisCode);
+    const countryDigits = countryInfo ? apenasDigitos(countryInfo.code) : apenasDigitos(String(paisCode || ''));
+
+    const dddStr = ddd ? String(ddd).trim() : null;
+
+    // Validação de DDD para VIP/Personalizado
+    if (isCustom) {
+      if (!dddStr) {
+        return NextResponse.json(
+          { error: 'Escolha um DDD válido antes de comprar o número VIP.' },
+          { status: 400 }
+        );
+      }
+
+      if (
+        countryInfo &&
+        countryInfo.ddis &&
+        countryInfo.ddis.length > 0 &&
+        !countryInfo.ddis.includes(dddStr)
+      ) {
+        return NextResponse.json(
+          { error: `O DDD ${dddStr} não pertence ao país ${countryInfo.name}.` },
+          { status: 400 }
+        );
+      }
+    }
+
+    // 4. Traduzir para HeroSMS
     let servicoCode = mapaServicos[servicoKey];
 
-    // Correção WhatsApp: HeroSMS usa 'wa' para WhatsApp
     if (servicoKey === 'whatsapp' || servicoKey.includes('whatsapp')) {
       servicoCode = 'wa';
     }
 
     let paisId = mapaPaises[paisKey];
 
-    // Fallback de país pelo ID/código enviado do frontend (countries.ts)
-    if (paisId === undefined) {
-      const countryFallback = countries.find(
-        (c) =>
-          normalizar(c.id) === normalizar(String(paisIdBody || '')) ||
-          normalizar(c.name) === paisKey ||
-          apenasDigitos(c.code) === apenasDigitos(String(paisCode || ''))
-      );
-      if (countryFallback) {
-        paisId = mapaPaises[normalizar(countryFallback.name)] ?? mapaPaises[normalizar(countryFallback.id)];
-      }
+    if (paisId === undefined && countryInfo) {
+      paisId = mapaPaises[normalizar(countryInfo.name)] ?? mapaPaises[normalizar(countryInfo.id)];
+    }
+
+    if (paisId === undefined && paisIdBody) {
+      paisId = mapaPaises[normalizar(String(paisIdBody))];
     }
 
     if (!servicoCode) {
@@ -158,42 +283,72 @@ export async function POST(request: Request) {
       );
     }
 
-    // 4. Comprar na HeroSMS
+    // 5. Comprar na HeroSMS com validação universal de país + DDD
     let numeroVirtual = '';
-    let activationId = null;
+    let numeroCompleto = '';
+    let activationId: string | number | null = null;
 
-    try {
-      const heroData = await HeroSMS.getNumber(servicoCode, paisId);
-      numeroVirtual = heroData.phoneNumber;
-      activationId = heroData.activationId;
-    } catch (error) {
-      const mensagemErro = error instanceof Error ? error.message : String(error);
-      return NextResponse.json({ error: `Erro no fornecedor: ${mensagemErro}` }, { status: 500 });
-    }
+    const MAX_TENTATIVAS = isCustom && dddStr ? 8 : 1;
 
-    // 4.1 Validar se o número pertence realmente ao país selecionado (evita WhatsApp inválido / país errado)
-    const countryInfo = countries.find(
-      (c) =>
-        normalizar(c.name) === paisKey ||
-        normalizar(c.id) === normalizar(String(paisIdBody || '')) ||
-        apenasDigitos(c.code) === apenasDigitos(String(paisCode || ''))
-    );
+    for (let tentativa = 1; tentativa <= MAX_TENTATIVAS; tentativa++) {
+      try {
+        const heroData = await HeroSMS.getNumber(servicoCode, paisId);
+        const candidato: string = heroData.phoneNumber;
+        const candidatoActivation = heroData.activationId;
 
-    if (countryInfo) {
-      const codeEsperado = apenasDigitos(countryInfo.code); // ex: 27, 55, 258, 1264
-      const numeroDigitos = apenasDigitos(numeroVirtual);
-      if (codeEsperado && !numeroDigitos.startsWith(codeEsperado)) {
-        await tentarCancelarHeroSMS(activationId);
-        return NextResponse.json(
-          {
-            error: `O fornecedor devolveu um número fora do país selecionado (${countryInfo.name}). O saldo não foi cobrado.`,
-          },
-          { status: 502 }
-        );
+        const { national, tinhaCodigoPais } = separarNumero(candidato, countryDigits);
+
+        // Se o fornecedor devolveu código de país e não corresponde ao país escolhido, cancela
+        if (countryDigits && tinhaCodigoPais && !apenasDigitos(candidato).startsWith(countryDigits)) {
+          console.warn(`[PAÍS ERRADO] Pedido ${countryDigits}, recebido ${candidato}. A cancelar.`);
+          await tentarCancelarHeroSMS(candidatoActivation);
+          continue;
+        }
+
+        // Validação do DDD exato para VIP/Personalizado (qualquer país)
+        if (isCustom && dddStr) {
+          const bate = numeroBateDDD(national, dddStr);
+
+          if (!bate) {
+            console.warn(
+              `[DDD ERRADO] Tentativa ${tentativa}/${MAX_TENTATIVAS} | País ${countryInfo?.name || pais} (${countryDigits}) | Pedido DDD ${dddStr} | Recebido ${candidato} (nacional: ${national}). A cancelar.`
+            );
+            await tentarCancelarHeroSMS(candidatoActivation);
+            await new Promise((r) => setTimeout(r, 200));
+            continue;
+          }
+        }
+
+        numeroVirtual = candidato;
+        activationId = candidatoActivation;
+        numeroCompleto = montarNumeroFinal(national, countryDigits, dddStr);
+        break;
+      } catch (error) {
+        const mensagemErro = error instanceof Error ? error.message : String(error);
+
+        if (tentativa === MAX_TENTATIVAS) {
+          return NextResponse.json(
+            { error: `Erro no fornecedor: ${mensagemErro}` },
+            { status: 500 }
+          );
+        }
+
+        await new Promise((r) => setTimeout(r, 500));
       }
     }
 
-    // 5. Debitar saldo com proteção contra concorrência
+    if (!numeroVirtual || !numeroCompleto || activationId === null) {
+      return NextResponse.json(
+        {
+          error: dddStr
+            ? `Sem números disponíveis com o DDD ${dddStr} para ${countryInfo?.name || pais} no momento. O seu saldo não foi cobrado. Tente outro DDD.`
+            : 'Não foi possível obter um número no momento. Tente novamente.',
+        },
+        { status: 409 }
+      );
+    }
+
+    // 6. Debitar saldo com proteção contra concorrência
     const novoSaldo = saldoAtual - valorCompra;
     const { data: perfilAtualizado, error: saldoError } = await supabaseAdmin
       .from('profiles')
@@ -211,12 +366,12 @@ export async function POST(request: Request) {
       );
     }
 
-    // 6. Criar pedido (mantendo exatamente as colunas existentes)
+    // 7. Criar pedido
     const { data: pedido, error: pedidoError } = await supabaseAdmin
       .from('orders')
       .insert({
         user_id: userId,
-        numero: numeroVirtual,
+        numero: numeroCompleto,
         status: 'Aguardando',
         sms_otp: 'Pendente',
         pais: pais,
@@ -233,15 +388,17 @@ export async function POST(request: Request) {
       console.error('ERRO CRÍTICO AO GUARDAR PEDIDO. A DEVOLVER SALDO:', pedidoError);
       await tentarCancelarHeroSMS(activationId);
       await supabaseAdmin.from('profiles').update({ saldo: saldoAtual }).eq('id', userId);
+
       return NextResponse.json(
         {
-          error: 'Ocorreu um erro interno ao registar o seu pedido. O seu saldo foi devolvido e o número não foi cobrado.',
+          error:
+            'Ocorreu um erro interno ao registar o seu pedido. O seu saldo foi devolvido e o número não foi cobrado.',
         },
         { status: 500 }
       );
     }
 
-    // 7. Registar Transação
+    // 8. Registar transação
     const { error: txError } = await supabaseAdmin.from('transactions').insert({
       user_id: userId,
       tipo: 'Compra',
@@ -250,17 +407,20 @@ export async function POST(request: Request) {
       status: 'Aprovado',
       data_criacao: new Date().toISOString(),
     });
+
     if (txError) console.error('ERRO transação compra:', txError);
 
-    const numeroFormatado = numeroVirtual.startsWith('+') ? numeroVirtual : `+${numeroVirtual}`;
+    const numeroFormatado = `+${numeroCompleto}`;
 
     return NextResponse.json({
       sucesso: true,
-      mensagem: 'Número real obtido via HeroSMS!',
+      mensagem: dddStr
+        ? `Número VIP com DDD ${dddStr} (${countryInfo?.name || pais}) obtido com sucesso!`
+        : 'Número real obtido via HeroSMS!',
       pedido,
-      numero: numeroVirtual,
+      numero: numeroCompleto,
       numeroFormatado,
-      ddd: ddd || null,
+      ddd: dddStr || null,
       tipoNumero: tipoNumero || (isCustom ? 'vip' : 'normal'),
       novoSaldo,
     });

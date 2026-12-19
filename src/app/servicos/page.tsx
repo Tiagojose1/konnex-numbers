@@ -25,13 +25,11 @@ export default function ServicosPage() {
   const [paisSelecionadoParaCompra, setPaisSelecionadoParaCompra] = useState<Country | null>(null);
   const [modalSaldoAberto, setModalSaldoAberto] = useState(false);
 
-  // ESTADOS DO FLUXO VIP / PERSONALIZADO (escolha do DDD)
   const [modalDDDAberto, setModalDDDAberto] = useState(false);
   const [tipoCustom, setTipoCustom] = useState<'vip' | 'personalizado'>('vip');
   const [dddSelecionadoVIP, setDddSelecionadoVIP] = useState<string | null>(null);
   const [pesquisaDDDVIP, setPesquisaDDDVIP] = useState('');
 
-  // PROTEÇÃO CONTRA COBRANÇA DUPLA
   const idempotencyKeyRef = useRef<string | null>(null);
   const aSubmeterRef = useRef(false);
 
@@ -55,7 +53,6 @@ export default function ServicosPage() {
     const paisInfo = getCountry(paisId);
     if (!paisInfo) return;
 
-    // Nova chave para cada nova intenção de compra
     idempotencyKeyRef.current = gerarChaveIdempotencia();
 
     setServicoSelecionado(servico);
@@ -66,7 +63,6 @@ export default function ServicosPage() {
     setPesquisaDDDVIP('');
   };
 
-  // CLIQUE EM "NÚMERO VIP" OU "PERSONALIZADO" → abre modal do DDD (NÃO compra ainda)
   const handleCustomClick = (tipo: 'vip' | 'personalizado' = 'vip') => {
     if (!paisSelecionadoParaCompra) {
       toast.error('País não selecionado.');
@@ -75,9 +71,8 @@ export default function ServicosPage() {
 
     const ddis = paisSelecionadoParaCompra.ddis || [];
 
-    // Se o país não tiver DDD, NÃO compra automaticamente
     if (ddis.length === 0) {
-      toast.error('Este país não tem DDD disponível para número VIP/Personalizado.');
+      toast.error('Este país não tem DDD disponível para número VIP.');
       return;
     }
 
@@ -88,10 +83,8 @@ export default function ServicosPage() {
     setPesquisaDDDVIP('');
   };
 
-  // Mantido por compatibilidade caso exista alguma referência antiga
   const handleVIPClick = () => handleCustomClick('vip');
 
-  // CONFIRMA O DDD → valida e só agora compra
   const confirmarDDD = async () => {
     if (!paisSelecionadoParaCompra || !dddSelecionadoVIP) {
       toast.error('Selecione um DDD.');
@@ -104,35 +97,38 @@ export default function ServicosPage() {
       return;
     }
 
-    setModalDDDAberto(false);
-    await efetuarCompra(true, dddSelecionadoVIP);
+    const sucesso = await efetuarCompra(true, dddSelecionadoVIP);
+    if (sucesso) {
+      setModalDDDAberto(false);
+    }
   };
 
-  const efetuarCompra = async (isCustom: boolean, dddPref: string | null = null) => {
-    if (!servicoSelecionado || !paisSelecionadoParaCompra) return;
-    if (aSubmeterRef.current || aProcessar) return;
+  const efetuarCompra = async (
+    isCustom: boolean,
+    dddPref: string | null = null
+  ): Promise<boolean> => {
+    if (!servicoSelecionado || !paisSelecionadoParaCompra) return false;
+    if (aSubmeterRef.current || aProcessar) return false;
 
     aSubmeterRef.current = true;
     setAProcessar(servicoSelecionado.id);
 
-    // PROTEÇÃO: VIP/Personalizado exige DDD válido do país selecionado
     if (isCustom) {
       if (!dddPref) {
         toast.error('Escolha um DDD antes de comprar.');
         aSubmeterRef.current = false;
         setAProcessar(null);
-        return;
+        return false;
       }
       const ddisValidos = paisSelecionadoParaCompra.ddis || [];
       if (!ddisValidos.includes(dddPref)) {
         toast.error('DDD não pertence ao país selecionado.');
         aSubmeterRef.current = false;
         setAProcessar(null);
-        return;
+        return false;
       }
     }
 
-    // Garante chave de idempotência
     if (!idempotencyKeyRef.current) {
       idempotencyKeyRef.current = gerarChaveIdempotencia();
     }
@@ -144,14 +140,14 @@ export default function ServicosPage() {
       toast.error('Erro ao obter preço para este serviço.');
       aSubmeterRef.current = false;
       setAProcessar(null);
-      return;
+      return false;
     }
 
     if (precoInfo.available === 0 && precoInfo.isDefault && !isCustom) {
       toast.error('Serviço sem stock confirmado no momento.');
       aSubmeterRef.current = false;
       setAProcessar(null);
-      return;
+      return false;
     }
 
     const { data: { session } } = await supabase.auth.getSession();
@@ -159,19 +155,17 @@ export default function ServicosPage() {
       toast.error('Sessão expirada. Faça login novamente.');
       aSubmeterRef.current = false;
       setAProcessar(null);
-      return;
+      return false;
     }
 
-    // VERIFICAÇÃO DE E-MAIL CONFIRMADO
     const { data: { user } } = await supabase.auth.getUser();
     if (!user?.email_confirmed_at) {
       toast.error('Por favor, confirme o seu e-mail antes de fazer uma compra. Verifique a sua caixa de entrada.');
       aSubmeterRef.current = false;
       setAProcessar(null);
-      return;
+      return false;
     }
 
-    // VALIDAÇÃO DE SALDO
     const { data: profile } = await supabase
       .from('profiles')
       .select('saldo, currency')
@@ -182,7 +176,7 @@ export default function ServicosPage() {
       toast.error('Erro ao carregar o perfil.');
       aSubmeterRef.current = false;
       setAProcessar(null);
-      return;
+      return false;
     }
 
     const saldoEmUSD = parseFloat(profile.saldo) || 0;
@@ -192,7 +186,7 @@ export default function ServicosPage() {
       setModalSaldoAberto(true);
       aSubmeterRef.current = false;
       setAProcessar(null);
-      return;
+      return false;
     }
 
     const toastId = toast.loading('A processar o seu pedido...');
@@ -229,16 +223,17 @@ export default function ServicosPage() {
 
       if (!resposta.ok || dados.error) {
         toast.error(`Erro: ${dados.error || 'Falha ao comprar.'}`, { id: toastId });
-      } else {
-        // Limpa a chave apenas após sucesso confirmado
-        idempotencyKeyRef.current = null;
-        toast.success(dados.mensagem || 'Número comprado com sucesso!', { id: toastId });
-        router.push('/pedidos'); 
+        return false;
       }
+
+      idempotencyKeyRef.current = null;
+      toast.success(dados.mensagem || 'Número comprado com sucesso!', { id: toastId });
+      router.push('/pedidos');
+      return true;
     } catch (err) {
       console.error('Erro na compra:', err);
-      // NÃO limpa a chave: se tentar novamente, o servidor devolve o mesmo pedido sem cobrar duas vezes
       toast.error('Falha de rede. Tente novamente — o pedido não será cobrado duas vezes.', { id: toastId });
+      return false;
     } finally {
       aSubmeterRef.current = false;
       setAProcessar(null);
@@ -246,7 +241,7 @@ export default function ServicosPage() {
   };
 
   const normalizeText = (text: string) => {
-    return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+    return text.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
   };
 
   const paisesFiltrados = countries.filter(c => 
@@ -424,12 +419,11 @@ export default function ServicosPage() {
         </div>
       )}
 
-      {/* MODAL VIP / PERSONALIZADO: ESCOLHA DO PAÍS + DDD */}
+      {/* MODAL VIP: ESCOLHA DO PAÍS + DDD */}
       {modalDDDAberto && servicoSelecionado && paisSelecionadoParaCompra && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-[100]">
           <div className="bg-slate-800 w-full max-w-md rounded-2xl p-5 border border-slate-700 shadow-2xl max-h-[90vh] overflow-y-auto">
             
-            {/* PASSO 1: PAÍS / REGIÃO */}
             <div className="mb-4">
               <h3 className="text-white font-bold text-lg flex items-center gap-2 mb-2">
                 <span className="bg-cyan-500 text-white rounded-full w-6 h-6 inline-flex items-center justify-center text-xs font-bold">1</span>
@@ -444,7 +438,6 @@ export default function ServicosPage() {
               </div>
             </div>
 
-            {/* PASSO 2: DDD */}
             <div>
               <h3 className="text-white font-bold text-lg flex items-center gap-2 mb-2">
                 <span className="bg-cyan-500 text-white rounded-full w-6 h-6 inline-flex items-center justify-center text-xs font-bold">2</span>
@@ -501,7 +494,7 @@ export default function ServicosPage() {
               <div className="bg-yellow-500/10 border border-yellow-500/30 p-3 rounded-lg flex items-start gap-2 mb-4">
                 <span className="text-yellow-400">⚠️</span>
                 <p className="text-[11px] text-yellow-300 leading-tight">
-                  A disponibilidade por DDD pode oscilar ao longo do dia, pois o estoque é dinâmico. Não garantimos a entrega de outro DDD fora do país selecionado.
+                  O número será gerado exatamente com o DDD escolhido. Se não houver stock nesse DDD, o saldo não será cobrado.
                 </p>
               </div>
 
@@ -516,9 +509,9 @@ export default function ServicosPage() {
                 }`}
               >
                 {aProcessar === servicoSelecionado.id
-                  ? 'A processar...'
+                  ? 'A procurar número com este DDD...'
                   : dddSelecionadoVIP
-                    ? `Confirmar e Comprar (${tipoCustom === 'vip' ? 'VIP' : 'Personalizado'} - DDD ${dddSelecionadoVIP})`
+                    ? `Confirmar e Comprar (VIP - DDD ${dddSelecionadoVIP})`
                     : 'Selecione um DDD'}
               </button>
 
