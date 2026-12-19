@@ -2,7 +2,7 @@
 // src/app/servicos/page.tsx
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { toast } from 'sonner'; 
@@ -31,10 +31,21 @@ export default function ServicosPage() {
   const [dddSelecionadoVIP, setDddSelecionadoVIP] = useState<string | null>(null);
   const [pesquisaDDDVIP, setPesquisaDDDVIP] = useState('');
 
+  // PROTEÇÃO CONTRA COBRANÇA DUPLA
+  const idempotencyKeyRef = useRef<string | null>(null);
+  const aSubmeterRef = useRef(false);
+
   useEffect(() => {
     const timer = setTimeout(() => setIsMounted(true), 0);
     return () => clearTimeout(timer);
   }, []);
+
+  const gerarChaveIdempotencia = () => {
+    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+      return crypto.randomUUID();
+    }
+    return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  };
 
   const togglePais = (paisId: string) => {
     setPaisAberto(paisAberto === paisId ? null : paisId);
@@ -43,6 +54,10 @@ export default function ServicosPage() {
   const abrirModalCompra = (servico: Service, paisId: string) => {
     const paisInfo = getCountry(paisId);
     if (!paisInfo) return;
+
+    // Nova chave para cada nova intenção de compra
+    idempotencyKeyRef.current = gerarChaveIdempotencia();
+
     setServicoSelecionado(servico);
     setPaisSelecionadoParaCompra(paisInfo);
     setModalAberto(true);
@@ -95,49 +110,63 @@ export default function ServicosPage() {
 
   const efetuarCompra = async (isCustom: boolean, dddPref: string | null = null) => {
     if (!servicoSelecionado || !paisSelecionadoParaCompra) return;
+    if (aSubmeterRef.current || aProcessar) return;
+
+    aSubmeterRef.current = true;
     setAProcessar(servicoSelecionado.id);
 
     // PROTEÇÃO: VIP/Personalizado exige DDD válido do país selecionado
     if (isCustom) {
       if (!dddPref) {
         toast.error('Escolha um DDD antes de comprar.');
+        aSubmeterRef.current = false;
         setAProcessar(null);
         return;
       }
       const ddisValidos = paisSelecionadoParaCompra.ddis || [];
       if (!ddisValidos.includes(dddPref)) {
         toast.error('DDD não pertence ao país selecionado.');
+        aSubmeterRef.current = false;
         setAProcessar(null);
         return;
       }
+    }
+
+    // Garante chave de idempotência
+    if (!idempotencyKeyRef.current) {
+      idempotencyKeyRef.current = gerarChaveIdempotencia();
     }
 
     const variant = isCustom ? 'custom' : 'random';
     const precoInfo = getPrice(servicoSelecionado.id, paisSelecionadoParaCompra.id, variant);
     
     if (!precoInfo) {
-        toast.error("Erro ao obter preço para este serviço.");
-        setAProcessar(null);
-        return;
+      toast.error('Erro ao obter preço para este serviço.');
+      aSubmeterRef.current = false;
+      setAProcessar(null);
+      return;
     }
 
     if (precoInfo.available === 0 && precoInfo.isDefault && !isCustom) {
-      toast.error("Serviço sem stock confirmado no momento.");
+      toast.error('Serviço sem stock confirmado no momento.');
+      aSubmeterRef.current = false;
       setAProcessar(null);
       return;
     }
 
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) {
-        toast.error("Sessão expirada. Faça login novamente.");
-        setAProcessar(null);
-        return;
+      toast.error('Sessão expirada. Faça login novamente.');
+      aSubmeterRef.current = false;
+      setAProcessar(null);
+      return;
     }
 
     // VERIFICAÇÃO DE E-MAIL CONFIRMADO
     const { data: { user } } = await supabase.auth.getUser();
     if (!user?.email_confirmed_at) {
       toast.error('Por favor, confirme o seu e-mail antes de fazer uma compra. Verifique a sua caixa de entrada.');
+      aSubmeterRef.current = false;
       setAProcessar(null);
       return;
     }
@@ -150,7 +179,8 @@ export default function ServicosPage() {
       .single();
 
     if (!profile) {
-      toast.error("Erro ao carregar o perfil.");
+      toast.error('Erro ao carregar o perfil.');
+      aSubmeterRef.current = false;
       setAProcessar(null);
       return;
     }
@@ -160,19 +190,25 @@ export default function ServicosPage() {
 
     if (saldoEmUSD < precoEmUSD) {
       setModalSaldoAberto(true);
+      aSubmeterRef.current = false;
       setAProcessar(null);
       return;
     }
 
-    const toastId = toast.loading("A processar o seu pedido...");
+    const toastId = toast.loading('A processar o seu pedido...');
 
     try {
       const resposta = await fetch('/api/comprar', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': idempotencyKeyRef.current,
+        },
         body: JSON.stringify({
+          idempotencyKey: idempotencyKeyRef.current,
           userId: session.user.id,
           servico: servicoSelecionado.name,
+          servicoId: servicoSelecionado.id,
           pais: paisSelecionadoParaCompra.name,
           paisId: paisSelecionadoParaCompra.id,
           paisCode: paisSelecionadoParaCompra.code,
@@ -183,18 +219,28 @@ export default function ServicosPage() {
         }),
       });
 
-      const dados = await resposta.json();
+      const texto = await resposta.text();
+      let dados: { error?: string; mensagem?: string; sucesso?: boolean } = {};
+      try {
+        dados = texto ? JSON.parse(texto) : {};
+      } catch {
+        dados = { error: 'Resposta inválida do servidor. Tente novamente.' };
+      }
 
-      if (dados.error) {
-        toast.error(`Erro: ${dados.error}`, { id: toastId });
+      if (!resposta.ok || dados.error) {
+        toast.error(`Erro: ${dados.error || 'Falha ao comprar.'}`, { id: toastId });
       } else {
-        toast.success(dados.mensagem, { id: toastId });
+        // Limpa a chave apenas após sucesso confirmado
+        idempotencyKeyRef.current = null;
+        toast.success(dados.mensagem || 'Número comprado com sucesso!', { id: toastId });
         router.push('/pedidos'); 
       }
     } catch (err) {
       console.error('Erro na compra:', err);
-      toast.error('Não foi possível contactar o servidor. Tente novamente.', { id: toastId });
+      // NÃO limpa a chave: se tentar novamente, o servidor devolve o mesmo pedido sem cobrar duas vezes
+      toast.error('Falha de rede. Tente novamente — o pedido não será cobrado duas vezes.', { id: toastId });
     } finally {
+      aSubmeterRef.current = false;
       setAProcessar(null);
     }
   };
@@ -350,7 +396,8 @@ export default function ServicosPage() {
             <div className="space-y-3">
               <button
                 onClick={() => { setModalAberto(false); efetuarCompra(false, null); }}
-                className="w-full bg-slate-700 hover:bg-slate-600 text-white p-4 rounded-xl flex justify-between items-center transition-colors border border-slate-600"
+                disabled={!!aProcessar}
+                className="w-full bg-slate-700 hover:bg-slate-600 text-white p-4 rounded-xl flex justify-between items-center transition-colors border border-slate-600 disabled:opacity-50"
               >
                 <div className="text-left">
                   <span className="block font-bold">Número Normal</span>
@@ -361,7 +408,8 @@ export default function ServicosPage() {
 
               <button
                 onClick={() => handleCustomClick('vip')}
-                className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white p-4 rounded-xl flex justify-between items-center transition-colors shadow-lg border border-purple-500"
+                disabled={!!aProcessar}
+                className="w-full bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-500 hover:to-blue-500 text-white p-4 rounded-xl flex justify-between items-center transition-colors shadow-lg border border-purple-500 disabled:opacity-50"
               >
                 <div className="text-left">
                   <span className="block font-bold">Número VIP</span>
