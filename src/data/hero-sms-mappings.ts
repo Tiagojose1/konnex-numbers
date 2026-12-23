@@ -1,17 +1,28 @@
 // src/data/hero-sms-mappings.ts
 
-// Dicionário de Serviços (Nome normalizado -> Código HeroSMS)
+// Código do serviço WhatsApp no HeroSMS
+export const WHATSAPP_SERVICE_CODE = 'wa';
+
+// Dicionário de Serviços (Nome normalizado sem acentos -> Código HeroSMS)
 export const mapaServicos: Record<string, string> = {
   'whatsapp': 'wa',
+  'whatsapp business': 'wa',
+  'whatsapp b': 'wa',
+  'wa': 'wa',
   'telegram': 'tg',
   'facebook': 'fb',
   'instagram & threads': 'ig',
+  'instagram threads': 'ig',
   'instagram': 'ig',
   'tiktok / douyin': 'lf',
+  'tiktok/douyin': 'lf',
+  'douyin': 'lf',
   'tiktok': 'lf',
   'discord': 'ds',
   'snapchat': 'fu',
   'x (twitter)': 'tw',
+  'twitter/x': 'tw',
+  'x': 'tw',
   'twitter': 'tw',
   'viber': 'vi',
   'wechat': 'wb',
@@ -26,6 +37,8 @@ export const mapaServicos: Record<string, string> = {
   'yalla': 'yl',
   'soul app': 'mx',
   'red / xiaohongshu': 'qf',
+  'red/xiaohongshu': 'qf',
+  'xiaohongshu': 'qf',
   'tencent qq': 'qq',
   'bigo live': 'bl',
   'signal': 'bw',
@@ -35,6 +48,9 @@ export const mapaServicos: Record<string, string> = {
   'tantan': 'wh',
   'michat': 'bpq',
   'google / gmail / youtube': 'go',
+  'google gmail': 'go',
+  'gmail': 'go',
+  'youtube': 'go',
   'google': 'go',
   'youtube premium': 'go',
   'microsoft': 'mm',
@@ -48,6 +64,8 @@ export const mapaServicos: Record<string, string> = {
   'naver': 'nv',
   'zoho': 'zh',
   'openai / chatgpt': 'dr',
+  'openai/chatgpt': 'dr',
+  'chatgpt': 'dr',
   'openai': 'dr',
   'claude ai': 'acz',
   'protonmail': 'dp',
@@ -66,10 +84,10 @@ export const mapaServicos: Record<string, string> = {
   'payoneer': 'nc',
   'skrill': 'aqt',
   'nubank': 'aaa',
-  'itaú unibanco': 'btn',
+  'itau unibanco': 'btn',
   'bradesco': 'ann',
   'banco do brasil': 'ot',
-  'caixa econômica': 'my',
+  'caixa economica': 'my',
   'santander brasil': 'lj',
   'banco inter': 'ot',
   'c6 bank': 'aff',
@@ -81,11 +99,11 @@ export const mapaServicos: Record<string, string> = {
   'millennium bim': 'ot',
   'standard bank': 'ot',
   'absa': 'ot',
-  'banco único': 'ot',
+  'banco unico': 'ot',
   'moza banco': 'ot',
   'millennium bcp': 'ot',
   'novo banco': 'ot',
-  'caixa geral de depósitos': 'ot',
+  'caixa geral de depositos': 'ot',
   'amazon': 'am',
   'aliexpress': 'hx',
   'shein': 'aez',
@@ -174,68 +192,99 @@ export const mapaServicos: Record<string, string> = {
   'coca-cola': 'abb',
   'starbucks': 'sr',
   'nike (loja)': 'ew',
-  'qualquer serviço (pesquisar)': 'ot'
+  'qualquer servico (pesquisar)': 'ot'
 };
 
 // Dicionário de Países (Nome normalizado -> ID HeroSMS)
 export const mapaPaises: Record<string, number> = {
   // ÁFRICA
   'africa do sul': 31,
+  'south africa': 31,
   'argelia': 58,
+  'algeria': 58,
   'angola': 76,
   'benin': 120,
   'botswana': 123,
   'burkina faso': 152,
   'burundi': 119,
   'cabo verde': 186,
+  'cape verde': 186,
   'camaroes': 41,
+  'cameroon': 41,
   'chade': 42,
+  'chad': 42,
   'comores': 133,
+  'comoros': 133,
   'congo': 150,
   'republica democratica do congo': 18,
+  'rdc': 18,
+  'drc': 18,
   'costa do marfim': 27,
+  'ivory coast': 27,
   'djibuti': 168,
+  'djibouti': 168,
   'egipto': 21,
+  'egito': 21,
   'eritreia': 176,
+  'eritrea': 176,
   'essuatini': 106,
+  'eswatini': 106,
   'etiopia': 71,
+  'ethiopia': 71,
   'gabao': 154,
+  'gabon': 154,
   'gambia': 28,
   'gana': 38,
+  'ghana': 38,
   'guine': 68,
+  'guine conacri': 68,
   'guine bissau': 130,
   'guine equatorial': 167,
+  'equatorial guinea': 167,
   'lesoto': 136,
+  'lesotho': 136,
   'liberia': 135,
   'libia': 102,
+  'libya': 102,
   'madagascar': 17,
   'malaui': 137,
+  'malawi': 137,
   'mali': 69,
   'marrocos': 37,
+  'morocco': 37,
   'mauricia': 157,
+  'mauritius': 157,
   'mauritania': 114,
   'mayotte': 146,
   'mocambique': 80,
+  'mozambique': 80,
   'namibia': 138,
   'niger': 139,
   'nigeria': 19,
   'quenia': 8,
+  'kenya': 8,
   'republica centro africana': 125,
+  'central african republic': 125,
   'reuniao': 146,
   'ruanda': 140,
+  'rwanda': 140,
   'sao tome e principe': 178,
   'senegal': 61,
   'seicheles': 184,
+  'seychelles': 184,
   'serra leoa': 115,
   'somalia': 149,
   'sudao': 98,
+  'sudan': 98,
   'sudao do sul': 177,
+  'south sudan': 177,
   'tanzania': 9,
   'togo': 99,
   'tunisia': 89,
   'uganda': 75,
   'zambia': 147,
   'zimbabue': 96,
+  'zimbabwe': 96,
 
   // AMÉRICA DO NORTE & CARIBE
   'anguilla': 181,
@@ -250,6 +299,9 @@ export const mapaPaises: Record<string, number> = {
   'dominica': 126,
   'el salvador': 101,
   'estados unidos': 187,
+  'eua': 187,
+  'usa': 187,
+  'united states': 187,
   'granada': 127,
   'guadalupe': 160,
   'guatemala': 94,
@@ -271,20 +323,25 @@ export const mapaPaises: Record<string, number> = {
   'argentina': 39,
   'bolivia': 92,
   'brasil': 73,
+  'brazil': 73,
   'chile': 151,
   'colombia': 33,
   'equador': 105,
+  'ecuador': 105,
   'guiana francesa': 162,
   'guiana': 131,
   'paraguai': 87,
+  'paraguay': 87,
   'peru': 65,
   'suriname': 142,
   'uruguai': 156,
+  'uruguay': 156,
   'venezuela': 70,
 
   // ÁSIA
   'afeganistao': 74,
   'arabia saudita': 53,
+  'saudi arabia': 53,
   'armenia': 148,
   'azerbaijao': 35,
   'bahrein': 145,
@@ -297,7 +354,12 @@ export const mapaPaises: Record<string, number> = {
   'china': 3,
   'chipre': 77,
   'emirados arabes unidos': 95,
+  'emirados arabes': 95,
+  'emirados': 95,
+  'uae': 95,
+  'dubai': 95,
   'filipinas': 4,
+  'philippines': 4,
   'georgia': 128,
   'iemen': 30,
   'india': 22,
@@ -306,12 +368,14 @@ export const mapaPaises: Record<string, number> = {
   'iraque': 47,
   'israel': 13,
   'japao': 182,
+  'japan': 182,
   'jordania': 116,
   'kuwait': 100,
   'laos': 25,
   'libano': 153,
   'macau': 20,
   'malasia': 7,
+  'malaysia': 7,
   'maldivas': 159,
   'mianmar': 5,
   'mongolia': 72,
@@ -324,16 +388,20 @@ export const mapaPaises: Record<string, number> = {
   'siria': 110,
   'sri lanka': 64,
   'tailandia': 52,
+  'thailand': 52,
   'tajiquistao': 143,
   'timor leste': 91,
   'turquemenistao': 161,
   'turquia': 62,
+  'turkey': 62,
   'uzbequistao': 40,
   'vietname': 10,
+  'vietnam': 10,
 
   // EUROPA
   'albania': 155,
   'alemanha': 43,
+  'germany': 43,
   'austria': 50,
   'bielorrussia': 51,
   'belgica': 82,
@@ -345,15 +413,18 @@ export const mapaPaises: Record<string, number> = {
   'eslovaquia': 141,
   'eslovenia': 59,
   'espanha': 56,
+  'spain': 56,
   'estonia': 34,
   'finlandia': 163,
   'franca': 78,
+  'france': 78,
   'gibraltar': 201,
   'grecia': 129,
   'hungria': 84,
   'irlanda': 23,
   'islandia': 132,
   'italia': 86,
+  'italy': 86,
   'kosovo': 203,
   'letonia': 49,
   'liechtenstein': 200,
@@ -366,9 +437,14 @@ export const mapaPaises: Record<string, number> = {
   'montenegro': 171,
   'noruega': 174,
   'paises baixos': 48,
+  'holanda': 48,
+  'netherlands': 48,
   'polonia': 15,
   'portugal': 117,
   'reino unido': 16,
+  'uk': 16,
+  'united kingdom': 16,
+  'england': 16,
   'romenia': 32,
   'servia': 29,
   'suecia': 46,
@@ -383,3 +459,52 @@ export const mapaPaises: Record<string, number> = {
   'papua nova guine': 79,
   'samoa': 198,
 };
+
+export function normalizarNome(texto: string): string {
+  if (!texto) return '';
+  return String(texto)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/[-_/]+/g, ' ')
+    .replace(/\s+/g, ' ');
+}
+
+export function obterCodigoServico(servico: string): string | undefined {
+  if (!servico) return undefined;
+  const norm = normalizarNome(servico);
+  if (!norm) return undefined;
+
+  if (mapaServicos[norm]) return mapaServicos[norm];
+
+  // Se já for um código curto (ex.: 'wa', 'tg', 'ot')
+  if (/^[a-z0-9]{1,5}$/.test(norm)) return norm;
+
+  // Tenta parte antes de '('
+  const base = norm.split('(')[0].trim();
+  if (mapaServicos[base]) return mapaServicos[base];
+
+  return undefined;
+}
+
+export function obterPaisId(pais: string | number): number | undefined {
+  if (typeof pais === 'number' && !Number.isNaN(pais)) return pais;
+  if (pais === null || pais === undefined) return undefined;
+
+  const raw = String(pais).trim();
+  if (!raw) return undefined;
+
+  if (/^\d+$/.test(raw)) return Number(raw);
+
+  const norm = normalizarNome(raw);
+  if (mapaPaises[norm] !== undefined) return mapaPaises[norm];
+
+  const semHifen = norm.replace(/[-_/]+/g, ' ').replace(/\s+/g, ' ').trim();
+  if (mapaPaises[semHifen] !== undefined) return mapaPaises[semHifen];
+
+  const base = norm.split('(')[0].trim();
+  if (mapaPaises[base] !== undefined) return mapaPaises[base];
+
+  return undefined;
+}
